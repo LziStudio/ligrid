@@ -1,6 +1,7 @@
 // 底板向导：选放置方式（桌面 / IKEA SKÅDIS）+ 打印机 → 生成能一次打完的底板
 import { PRINTERS, printerOf, SYS } from '/src/core/constants.js';
 import { skadisXs } from '/src/core/modules/_skadis.js';
+import { L, plural } from '/src/core/i18n.js';
 
 // 底板外形 n×42−0.5 能不能放进热床（含左前角禁放区）
 export function plateFits(pr, gx, gy) {
@@ -61,43 +62,43 @@ export function createWizard(ctx) {
     const atMax = !canX && !canY;
     const cards = PRINTERS.map((p) => {
       const [x, y] = maxPlate(p);
-      return `<button class="pr-card${p.id === st.printer ? ' on' : ''}" data-wpr="${p.id}" aria-pressed="${p.id === st.printer}" title="热床 ${p.bedW}×${p.bedD} mm，底板一盘最大 ${x}×${y} 格">
+      return `<button class="pr-card${p.id === st.printer ? ' on' : ''}" data-wpr="${p.id}" aria-pressed="${p.id === st.printer}" title="${L(`热床 ${p.bedW}×${p.bedD} mm，底板一盘最大 ${x}×${y} 格`, `Bed ${p.bedW}×${p.bedD} mm · baseplate up to ${x}×${y} units in one plate`)}">
         <span class="pr-bed"><i style="width:${(p.bedW / 350) * 100}%;height:${(p.bedD / 350) * 100}%"></i></span>
         <b>${esc(p.name)}${p.also ? `<small> / ${esc(p.also)}</small>` : ''}</b>
         <span>${p.bedW}×${p.bedD} · <i>${x}×${y}</i></span>
-        ${p.id === st.bambu ? '<em>Bambu 当前</em>' : ''}
+        ${p.id === st.bambu ? `<em>${L('Bambu 当前', 'In Bambu')}</em>` : ''}
       </button>`;
     }).join('');
     const inner = `
-      <div class="sheet-h"><div><h2>底板与打印机</h2><p>先选打印机，再选放在哪、多大。生成的底板一盘就能打完，整个项目也按这台打印机的热床分盘。</p></div><button class="ibtn" data-close aria-label="关闭"><svg class="i" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+      <div class="sheet-h"><div><h2>${L('底板与打印机', 'Baseplate and printer')}</h2><p>${L('先选打印机，再选放在哪、多大。生成的底板一盘就能打完，整个项目也按这台打印机的热床分盘。', "Pick a printer, then where the baseplate goes and how big. It prints in one plate, and the whole project is split into plates for this printer's bed.")}</p></div><button class="ibtn" data-close aria-label="${L('关闭', 'Close')}"><svg class="i" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
       <div class="wiz-body">
         <div class="wiz-col">
-          <div class="wiz-k">打印机 <span class="muted">Bambu Lab · 热床 mm · 最大格数</span></div>
+          <div class="wiz-k">${L('打印机', 'Printer')} <span class="muted">${L('Bambu Lab · 热床 mm · 最大格数', 'Bambu Lab · bed mm · max units')}</span></div>
           <div class="pr-grid">${cards}</div>
           ${pr.note ? `<div class="note">${esc(pr.note)}</div>` : ''}
-          <div class="wiz-k">放在哪</div>
+          <div class="wiz-k">${L('放在哪', 'Where it goes')}</div>
           <div class="mount-cards">
-            <button class="mount${st.mount === 'desk' ? ' on' : ''}" data-wmount="desk" aria-pressed="${st.mount === 'desk'}">${ILL.desk}<b>桌面 / 抽屉</b><span>标准 Gridfinity 底板，镂空省料</span></button>
-            <button class="mount${st.mount === 'skadis' ? ' on' : ''}" data-wmount="skadis" aria-pressed="${st.mount === 'skadis'}">${ILL.skadis}<b>IKEA SKÅDIS 洞洞板</b><span>实心层板 + 挂架，直接上墙</span></button>
+            <button class="mount${st.mount === 'desk' ? ' on' : ''}" data-wmount="desk" aria-pressed="${st.mount === 'desk'}">${ILL.desk}<b>${L('桌面 / 抽屉', 'Desk / drawer')}</b><span>${L('标准 Gridfinity 底板，镂空省料', 'Standard Gridfinity baseplate, open frame saves filament')}</span></button>
+            <button class="mount${st.mount === 'skadis' ? ' on' : ''}" data-wmount="skadis" aria-pressed="${st.mount === 'skadis'}">${ILL.skadis}<b>${L('IKEA SKÅDIS 洞洞板', 'IKEA SKÅDIS pegboard')}</b><span>${L('实心层板 + 挂架，直接上墙', 'Solid shelf + brackets, hangs straight on the wall')}</span></button>
           </div>
-          <div class="wiz-k">尺寸</div>
+          <div class="wiz-k">${L('尺寸', 'Size')}</div>
           <div class="wiz-size">
-            <div class="stepper"><button data-wstep="gx:-1" aria-label="减少宽" ${st.gx <= 1 ? 'disabled' : ''}>−</button><span><b>${st.gx}</b> 格宽</span><button data-wstep="gx:1" aria-label="增加宽" ${canX ? '' : `disabled title="${esc(pr.name)} 放不下更宽的"`}>+</button></div>
+            <div class="stepper"><button data-wstep="gx:-1" aria-label="${L('减少宽', 'Narrower')}" ${st.gx <= 1 ? 'disabled' : ''}>−</button><span>${L(`<b>${st.gx}</b> 格宽`, `<b>${st.gx}</b> ${st.gx === 1 ? 'unit' : 'units'} wide`)}</span><button data-wstep="gx:1" aria-label="${L('增加宽', 'Wider')}" ${canX ? '' : `disabled title="${L(`${esc(pr.name)} 放不下更宽的`, `Wider won't fit the ${esc(pr.name)}`)}"`}>+</button></div>
             <span class="x">×</span>
-            <div class="stepper"><button data-wstep="gy:-1" aria-label="减少深" ${st.gy <= 1 ? 'disabled' : ''}>−</button><span><b>${st.gy}</b> 格深</span><button data-wstep="gy:1" aria-label="增加深" ${canY ? '' : `disabled title="${esc(pr.name)} 放不下更深的"`}>+</button></div>
-            <button class="btn ghost sm" data-wmax ${atMax && st.gx * st.gy >= mx * my ? 'disabled' : ''}>最大</button>
+            <div class="stepper"><button data-wstep="gy:-1" aria-label="${L('减少深', 'Shallower')}" ${st.gy <= 1 ? 'disabled' : ''}>−</button><span>${L(`<b>${st.gy}</b> 格深`, `<b>${st.gy}</b> ${st.gy === 1 ? 'unit' : 'units'} deep`)}</span><button data-wstep="gy:1" aria-label="${L('增加深', 'Deeper')}" ${canY ? '' : `disabled title="${L(`${esc(pr.name)} 放不下更深的`, `Deeper won't fit the ${esc(pr.name)}`)}"`}>+</button></div>
+            <button class="btn ghost sm" data-wmax ${atMax && st.gx * st.gy >= mx * my ? 'disabled' : ''}>${L('最大', 'Max')}</button>
           </div>
         </div>
         <div class="wiz-col wiz-right">
           ${preview(pr)}
-          <div class="wiz-cap">热床 ${pr.bedW} × ${pr.bedD} mm · 底板 ${(st.gx * SYS.G - 0.5).toFixed(1)} × ${(st.gy * SYS.G - 0.5).toFixed(1)} mm${st.mount === 'skadis' ? ` · 蓝线是 ${skadisXs(st.gx * SYS.G - 0.5).length} 个挂架` : ''}</div>
-          ${pr.exclude ? `<div class="note">左前角 ${pr.exclude[0]}×${pr.exclude[1]} mm 是切料区，底板和零件会让开</div>` : ''}
+          <div class="wiz-cap">${L('热床', 'Bed')} ${pr.bedW} × ${pr.bedD} mm · ${L('底板', 'baseplate')} ${(st.gx * SYS.G - 0.5).toFixed(1)} × ${(st.gy * SYS.G - 0.5).toFixed(1)} mm${st.mount === 'skadis' ? ` · ${L(`蓝线是 ${skadisXs(st.gx * SYS.G - 0.5).length} 个挂架`, `blue lines = ${plural(skadisXs(st.gx * SYS.G - 0.5).length, 'bracket')}`)}` : ''}</div>
+          ${pr.exclude ? `<div class="note">${L(`左前角 ${pr.exclude[0]}×${pr.exclude[1]} mm 是切料区，底板和零件会让开`, `The front-left ${pr.exclude[0]}×${pr.exclude[1]} mm is the cutter zone; the baseplate and parts keep clear of it`)}</div>` : ''}
         </div>
       </div>
       <div class="wiz-foot">
-        <div class="wiz-code"><code>${code}</code><span>${atMax ? `已是 ${esc(pr.name)} 一盘能打的最大尺寸` : `${esc(pr.name)} 一盘最大 ${mx}×${my}`}${outside ? ` · <em>${outside} 个零件会落在板外</em>` : ''}</span></div>
-        <button class="btn ghost" data-close>取消</button>
-        <button class="btn primary" data-wgo>${plate ? '更新底板' : '生成底板'}</button>
+        <div class="wiz-code"><code>${code}</code><span>${atMax ? L(`已是 ${esc(pr.name)} 一盘能打的最大尺寸`, `Largest the ${esc(pr.name)} prints in one plate`) : L(`${esc(pr.name)} 一盘最大 ${mx}×${my}`, `${esc(pr.name)} max in one plate: ${mx}×${my}`)}${outside ? ` · <em>${L(`${outside} 个零件会落在板外`, `${plural(outside, 'part')} will be off the plate`)}</em>` : ''}</span></div>
+        <button class="btn ghost" data-close>${L('取消', 'Cancel')}</button>
+        <button class="btn primary" data-wgo>${plate ? L('更新底板', 'Update baseplate') : L('生成底板', 'Create baseplate')}</button>
       </div>`;
     const sheet = document.querySelector('#modal .sheet.wiz');
     if (sheet) {
@@ -110,7 +111,7 @@ export function createWizard(ctx) {
       else if (key) sheet.querySelector('[data-wgo]')?.focus({ preventScroll: true });
       return;
     }
-    modal(`<div class="sheet wiz" role="dialog" aria-modal="true" aria-label="底板与打印机">${inner}</div>`);
+    modal(`<div class="sheet wiz" role="dialog" aria-modal="true" aria-label="${L('底板与打印机', 'Baseplate and printer')}">${inner}</div>`);
     document.querySelector('#modal .sheet').addEventListener('click', onClick);
   }
 
@@ -118,7 +119,7 @@ export function createWizard(ctx) {
     const W = pr.bedW, D = pr.bedD;
     const pw = st.gx * SYS.G - 0.5, pd = st.gy * SYS.G - 0.5;
     const x0 = (W - pw) / 2, y0 = (D - pd) / 2;
-    let s = `<svg class="wiz-prev" viewBox="-6 -6 ${W + 12} ${D + 12}" aria-label="热床预览"><rect class="bed" width="${W}" height="${D}" rx="8"/>`;
+    let s = `<svg class="wiz-prev" viewBox="-6 -6 ${W + 12} ${D + 12}" aria-label="${L('热床预览', 'Bed preview')}"><rect class="bed" width="${W}" height="${D}" rx="8"/>`;
     for (let g = 42; g < W; g += 42) s += `<line class="bedg" x1="${g}" y1="0" x2="${g}" y2="${D}"/>`;
     for (let g = 42; g < D; g += 42) s += `<line class="bedg" x1="0" y1="${g}" x2="${W}" y2="${g}"/>`;
     if (pr.exclude) s += `<rect class="bedex" x="0" y="${D - pr.exclude[1]}" width="${pr.exclude[0]}" height="${pr.exclude[1]}"/>`;

@@ -5,6 +5,7 @@ import { binDims } from './modules/_bin.js';
 import { plateDims } from './modules/bp.js';
 import { TP } from './modules/tp.js';
 import { isSupported } from './font.js';
+import { L } from './i18n.js';
 
 let _seq = 0;
 export const newId = (type) => `${type.toLowerCase()}${Date.now().toString(36).slice(-4)}${(_seq++).toString(36)}`;
@@ -76,7 +77,7 @@ export function layout(project) {
     if (it.type === 'BP') return letter;
     const base = it.on && byId[it.on] ? byId[it.on] : it;
     const root = base.on && byId[base.on] ? byId[base.on] : base;
-    return `${letter}·${colLetter(root.at[0])}${root.at[1] + 1}${it.on ? (it.type === 'LD' ? '盖' : '↑') : ''}`;
+    return `${letter}·${colLetter(root.at[0])}${root.at[1] + 1}${it.on ? (it.type === 'LD' ? L('盖', ' lid') : '↑') : ''}`;
   };
   // 构建参数：翻盖需要知道所在盒子的分格和标签，才能在盖面上对齐刻字；
   // 正面刻「位置码 + 内容」的盒子需要知道自己的位置码和盖面标题
@@ -136,22 +137,22 @@ export function projectWarnings(laid, project) {
     if (plate && it.type !== 'BP' && !it.on) {
       const pg = plate.size;
       if (it.at[0] < 0 || it.at[1] < 0 || it.at[0] + it.size.gx > pg.gx || it.at[1] + it.size.gy > pg.gy) {
-        out.push({ id: it.id, msg: `${it.address} ${it.code} 超出底板（${pg.gx}×${pg.gy}）`, kind: 'outside' });
+        out.push({ id: it.id, msg: L(`${it.address} ${it.code} 超出底板（${pg.gx}×${pg.gy}）`, `${it.address} ${it.code} is off the baseplate (${pg.gx} × ${pg.gy})`), kind: 'outside' });
       }
     }
     if (W > pr.bed - 2 || D > pr.bed - 2) {
-      out.push({ id: it.id, msg: `${it.address} ${it.code} 外形 ${Math.round(W)}×${Math.round(D)} mm，放不进 ${pr.name} 热床（${pr.bed} mm）` });
+      out.push({ id: it.id, msg: L(`${it.address} ${it.code} 外形 ${Math.round(W)}×${Math.round(D)} mm，放不进 ${pr.name} 热床（${pr.bed} mm）`, `${it.address} ${it.code} is ${Math.round(W)} × ${Math.round(D)} mm, too big for the ${pr.name} bed (${pr.bed} mm)`) });
     }
     if (it.type === 'LD' && it.params.style === 'hinge') {
       const h = it.on && byId[it.on];
-      if (!h || h.type !== 'BX' || !h.params.hinge) out.push({ id: it.id, msg: `${it.address} 翻盖 LD.H 要盖在合页盒 BX.H 上` });
-      else if (h.params.gx !== it.params.gx || h.params.gy !== it.params.gy) out.push({ id: it.id, msg: `${it.address} 翻盖尺寸 ${it.params.gx}×${it.params.gy} 与盒子 ${h.params.gx}×${h.params.gy} 不一致（构建时按盒子）` });
+      if (!h || h.type !== 'BX' || !h.params.hinge) out.push({ id: it.id, msg: L(`${it.address} 翻盖 LD.H 要盖在合页盒 BX.H 上`, `${it.address} is a hinged lid (LD.H) but isn't on a hinged bin (BX.H)`) });
+      else if (h.params.gx !== it.params.gx || h.params.gy !== it.params.gy) out.push({ id: it.id, msg: L(`${it.address} 翻盖尺寸 ${it.params.gx}×${it.params.gy} 与盒子 ${h.params.gx}×${h.params.gy} 不一致（构建时按盒子）`, `${it.address} is ${it.params.gx} × ${it.params.gy} but its bin is ${h.params.gx} × ${h.params.gy} (built to fit the bin)`) });
       // 盖面标签字太小 / 放不下（平顶盖的在 info 里报）
       for (const m of MODULES.LD.textIssues(it.bparams || it.params)) out.push({ id: it.id, msg: `${it.address} ${m}`, kind: 'text' });
     }
     if (it.type === 'BX' && it.params.hinge) {
       for (const c of laid) if (c.on === it.id && !(c.type === 'LD' && c.params.style === 'hinge')) {
-        out.push({ id: c.id, msg: `${c.address} 合页盒上只能装翻盖 LD.H` });
+        out.push({ id: c.id, msg: L(`${c.address} 合页盒上只能装翻盖 LD.H`, `${c.address} is on a hinged bin, which only takes a hinged lid (LD.H)`) });
       }
     }
   }
@@ -160,7 +161,7 @@ export function projectWarnings(laid, project) {
     const tops = stacks(laid).map((s) => Math.max(...s.map((i) => i.pos.z + i.top)));
     if (tops.length && Math.max(...tops) - Math.min(...tops) > 0.5) {
       const hs = [...new Set(tops.map((t) => +t.toFixed(1)))].sort((a, b) => a - b);
-      out.push({ id: plate.id, msg: `整套叠放：顶面高低不一（${hs.join(' / ')} mm），上一套的底板压上去会翘，把盒子做成一样高`, kind: 'stack' });
+      out.push({ id: plate.id, msg: L(`整套叠放：顶面高低不一（${hs.join(' / ')} mm），上一套的底板压上去会翘，把盒子做成一样高`, `Stacked sets: the tops are uneven (${hs.join(' / ')} mm), so the baseplate above will rock. Make the bins the same height`), kind: 'stack' });
     }
   }
   // 抽屉限高：一摞（底板上的盒子 + 叠在它上面的所有零件）最高点不能超过抽屉内高
@@ -169,7 +170,7 @@ export function projectWarnings(laid, project) {
     for (const s of stacks(laid)) {
       const top = s.reduce((a, i) => (a && a.pos.z + a.top >= i.pos.z + i.top ? a : i), null);
       const h = top.pos.z + top.top;
-      if (h > dh + 0.05) out.push({ id: top.id, msg: `${s[0].address} 这一摞高 ${h.toFixed(1)} mm，超过抽屉限高 ${+dh.toFixed(1)} mm`, kind: 'height' });
+      if (h > dh + 0.05) out.push({ id: top.id, msg: L(`${s[0].address} 这一摞高 ${h.toFixed(1)} mm，超过抽屉限高 ${+dh.toFixed(1)} mm`, `${s[0].address} stack is ${h.toFixed(1)} mm tall, over the ${+dh.toFixed(1)} mm drawer height`), kind: 'height' });
     }
   }
   return out;

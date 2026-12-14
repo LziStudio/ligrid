@@ -2,6 +2,7 @@
 import { SYS } from '../constants.js';
 import { binShell, binDims, pocket, frontCode, finish } from './_bin.js';
 import { textPolys, strokePolys } from '../font.js';
+import { L, plural } from '../i18n.js';
 
 function slotPlan(p) {
   const depth = p.tape - p.expose;
@@ -27,23 +28,26 @@ function slotPlan(p) {
 
 export const TP = {
   type: 'TP',
-  name: '编带架',
-  en: 'Tape Rack',
-  desc: '剪断的贴片编带竖着插进窄槽，露出上沿方便抽取；左侧刻度栏每槽一刻、逢 5 标数字。',
+  name: L('编带架', 'Tape holder'),
+  en: 'Tape holder',
+  desc: L('剪断的贴片编带竖着插进窄槽，露出上沿方便抽取；左侧刻度栏每槽一刻、逢 5 标数字。',
+    'Cut strips of SMD tape stand upright in narrow slots, top edge showing so they are easy to pull out. A scale on the left marks every slot and numbers every fifth.'),
   params: [
-    { key: 'gx', label: '宽', short: 'W', unit: '格', type: 'int', min: 1, max: 8, def: 2, group: '尺寸' },
-    { key: 'gy', label: '深', short: 'D', unit: '格', type: 'int', min: 1, max: 8, def: 2, group: '尺寸' },
-    { key: 'gz', label: '高', short: 'H', unit: '层', type: 'int', min: 0, max: 12, def: 0, group: '尺寸', hint: '0 = 按编带宽度自动取最低' },
-    { key: 'tape', label: '编带宽', type: 'select', options: [[8, '8'], [12, '12'], [16, '16'], [24, '24']], def: 8, group: '编带', num: true },
-    { key: 'slot', label: '槽宽', short: '⊔', unit: 'mm', type: 'float', min: 1.2, max: 6, step: 0.1, def: 2.2, group: '编带' },
-    { key: 'div', label: '隔片', short: '│', unit: 'mm', type: 'float', min: 0.6, max: 2, step: 0.05, def: 0.9, group: '编带' },
-    { key: 'expose', label: '露出', short: '↑', unit: 'mm', type: 'float', min: 0, max: 8, step: 0.5, def: 3, group: '编带', hint: '编带高出口沿的量，方便捏取' },
-    { key: 'rail', label: '刻度栏', type: 'bool', def: true, group: '计数' },
-    { key: 'start', label: '起始编号', short: '#', type: 'int', min: 0, max: 999, def: 1, group: '计数', when: (p) => p.rail, hint: '多个编带架连续编号时改这里' },
-    { key: 'sideCode', label: '正面刻字', type: 'bool', def: true, group: '计数' },
-    { key: 'front', label: '正面内容', type: 'select', options: [['auto', '自动'], ['addr', '位置码 + 内容'], ['code', '栗格码']], def: 'auto', group: '计数', when: (p) => p.sideCode, hint: '自动：底板开了「整套叠放」就刻位置码和盖面标题（如 B·A1 R 0402，叠起来从正面认），否则刻栗格码' },
-    { key: 'lip', label: '堆叠唇', type: 'bool', def: false, group: '结构' },
-    { key: 'magnets', label: '底部磁铁', type: 'bool', def: false, group: '结构' },
+    { key: 'gx', label: L('宽', 'Width'), short: 'W', unit: L('格', 'units'), type: 'int', min: 1, max: 8, def: 2, group: L('尺寸', 'Size') },
+    { key: 'gy', label: L('深', 'Depth'), short: 'D', unit: L('格', 'units'), type: 'int', min: 1, max: 8, def: 2, group: L('尺寸', 'Size') },
+    { key: 'gz', label: L('高', 'Height'), short: 'H', unit: L('层', 'layers'), type: 'int', min: 0, max: 12, def: 0, group: L('尺寸', 'Size'), hint: L('0 = 按编带宽度自动取最低', '0 = lowest height that fits the tape') },
+    { key: 'tape', label: L('编带宽', 'Tape width'), type: 'select', options: [[8, '8'], [12, '12'], [16, '16'], [24, '24']], def: 8, group: L('编带', 'Tape'), num: true },
+    { key: 'slot', label: L('槽宽', 'Slot width'), short: '⊔', unit: 'mm', type: 'float', min: 1.2, max: 6, step: 0.1, def: 2.2, group: L('编带', 'Tape') },
+    { key: 'div', label: L('隔片', 'Divider'), short: '│', unit: 'mm', type: 'float', min: 0.6, max: 2, step: 0.05, def: 0.9, group: L('编带', 'Tape') },
+    { key: 'expose', label: L('露出', 'Stick-out'), short: '↑', unit: 'mm', type: 'float', min: 0, max: 8, step: 0.5, def: 3, group: L('编带', 'Tape'), hint: L('编带高出口沿的量，方便捏取', 'How far the tape stands above the rim, so it is easy to grip') },
+    { key: 'rail', label: L('刻度栏', 'Number scale'), type: 'bool', def: true, group: L('计数', 'Numbering') },
+    { key: 'start', label: L('起始编号', 'Start at'), short: '#', type: 'int', min: 0, max: 999, def: 1, group: L('计数', 'Numbering'), when: (p) => p.rail, hint: L('多个编带架连续编号时改这里', 'Change this to number several tape holders in one sequence') },
+    { key: 'sideCode', label: L('正面刻字', 'Engrave front'), type: 'bool', def: true, group: L('计数', 'Numbering') },
+    { key: 'front', label: L('正面内容', 'Front text'), type: 'select', options: [['auto', L('自动', 'Auto')], ['addr', L('位置码 + 内容', 'Position')], ['code', L('栗格码', 'LiGrid code')]], def: 'auto', group: L('计数', 'Numbering'), when: (p) => p.sideCode,
+      hint: L('自动：底板开了「整套叠放」就刻位置码和盖面标题（如 B·A1 R 0402，叠起来从正面认），否则刻栗格码',
+        'Auto: if the baseplate has "Stack sets" on, engrave the position code and lid title (e.g. B·A1 R 0402, readable from the front when stacked); otherwise the LiGrid code') },
+    { key: 'lip', label: L('堆叠唇', 'Stacking lip'), type: 'bool', def: false, group: L('结构', 'Structure') },
+    { key: 'magnets', label: L('底部磁铁', 'Magnets'), type: 'bool', def: false, group: L('结构', 'Structure') },
   ],
   flags: { M: ['magnets', true], L: ['lip', true] },
 
@@ -86,13 +90,15 @@ export const TP = {
   info(p) {
     const plan = slotPlan(p);
     const { W, D, zTop } = binDims(p.gx, p.gy, plan.gz, p.lip);
+    const n = plan.slots.length, last = p.start + n - 1;
+    const len = (plan.slots[0].x1 - plan.slots[0].x0).toFixed(1), dep = plan.depth.toFixed(1);
     return {
       size: [W, D, zTop],
       lines: [
-        `${plan.slots.length} 槽 · 编号 ${p.start}–${p.start + plan.slots.length - 1}`,
-        `槽长 ${(plan.slots[0].x1 - plan.slots[0].x0).toFixed(1)} mm · 槽深 ${plan.depth.toFixed(1)} mm · 高 ${plan.gz} 层`,
+        L(`${n} 槽 · 编号 ${p.start}–${last}`, `${plural(n, 'slot')} · numbered ${p.start}–${last}`),
+        L(`槽长 ${len} mm · 槽深 ${dep} mm · 高 ${plan.gz} 层`, `Slots ${len} mm long, ${dep} mm deep · ${plural(plan.gz, 'layer')} high`),
       ],
-      warnings: p.gz > 0 && p.gz < plan.gz ? [`高度不足，已自动提到 ${plan.gz} 层`] : [],
+      warnings: p.gz > 0 && p.gz < plan.gz ? [L(`高度不足，已自动提到 ${plan.gz} 层`, `Too low for the tape; raised to ${plural(plan.gz, 'layer')}`)] : [],
     };
   },
 };

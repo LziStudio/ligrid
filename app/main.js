@@ -14,6 +14,9 @@ import { createTour } from './tour.js';
 import { PRESETS } from '/src/core/presets.js';
 import { isSupported } from '/src/core/font.js';
 import { initShell, focusWindow } from './shell.js';
+import { L, EN, plural, applyDom, setLang } from '/src/core/i18n.js';
+// 英文界面：把 index.html 里 data-en 的文字换进去（先于任何渲染）
+applyDom();
 // 在 WebView2 窗口里：顶栏当标题栏，加窗口按钮（普通浏览器里什么都不做）
 initShell();
 
@@ -69,7 +72,7 @@ const int = (n) => (+n || 0).toLocaleString('en-US');
 
 // ───────────────────────── 构建线程 ─────────────────────────
 const POOL = Array.from({ length: Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) - 1)) }, () => {
-  const w = new Worker('./worker.js', { type: 'module' });
+  const w = new Worker(EN ? './worker.js?lang=en' : './worker.js', { type: 'module' });
   w.busy = 0;
   w.onmessage = onBuilt;
   return w;
@@ -97,8 +100,8 @@ function requestBuild(it) {
 function buildStat() {
   const total = S.laid.length, done = S.laid.filter((i) => S.meshes.get(i.id)?.key === keyOf(i)).length;
   const el = $('#statBuild');
-  el.textContent = done < total ? `生成中 ${done}/${total}` : `${total} 个零件`;
-  el.title = S.lastMs ? `最近一次构建 ${S.lastMs} ms` : '';
+  el.textContent = done < total ? L(`生成中 ${done}/${total}`, `Building ${done}/${total}`) : L(`${total} 个零件`, plural(total, 'part'));
+  el.title = S.lastMs ? L(`最近一次构建 ${S.lastMs} ms`, `Last build ${S.lastMs} ms`) : '';
 }
 function onBuilt(e) {
   const { id, ok, result, error } = e.data;
@@ -116,7 +119,7 @@ function onBuilt(e) {
     if (!it) continue;
     if (keyOf(it) !== key) { requestBuild(it); continue; }
     if (ok) { S.meshes.set(iid, { ...result, key }); S.errors.delete(iid); }
-    else { S.errors.set(iid, error); toast(`构建失败：${error}`); }
+    else { S.errors.set(iid, error); toast(L(`构建失败：${error}`, `Build failed: ${error}`)); }
   }
   refreshScene();
   renderLayers();
@@ -219,7 +222,7 @@ function composite() {
     }
     for (const [k, v] of b.chips) chips.set(k, v);
     const sum = b.f.sum || {};
-    groups.push({ x0: dx, y0: dy, x1: dx + b.w * SYS.G, y1: dy + b.h * SYS.G, title: b.f.title, letter: sum.letter || 'A', name: b.f.name, cur: b.cur, sub: sum.kinds ? `${sum.kinds} 种` : '' });
+    groups.push({ x0: dx, y0: dy, x1: dx + b.w * SYS.G, y1: dy + b.h * SYS.G, title: b.f.title, letter: sum.letter || 'A', name: b.f.name, cur: b.cur, sub: sum.kinds ? L(`${sum.kinds} 种`, plural(sum.kinds, 'part type')) : '' });
   }
   // 不在场的别的收纳零件的网格不留着
   for (const id of [...S.meshes.keys()]) if (id.includes('::') && !S.extra.has(id)) S.meshes.delete(id);
@@ -247,9 +250,9 @@ function renderSpreadBar() {
   const want = `${S.spread}|${n}`;
   if (el.dataset.k === want) return;
   el.dataset.k = want;
-  el.innerHTML = `<span class="sb-t">摊开</span>
-    <div class="seg"><button data-sp="set" class="${S.spread === 'set' ? 'on' : ''}">这套</button><button data-sp="all" class="${S.spread === 'all' ? 'on' : ''}">全部收纳 ${n}</button></div>
-    <button class="ibtn" data-sp="off" title="收起  T / Esc">${ICON.x}</button>`;
+  el.innerHTML = `<span class="sb-t">${L('摊开', 'Spread out')}</span>
+    <div class="seg"><button data-sp="set" class="${S.spread === 'set' ? 'on' : ''}">${L('这套', 'This set')}</button><button data-sp="all" class="${S.spread === 'all' ? 'on' : ''}">${L(`全部收纳 ${n}`, `All sets ${n}`)}</button></div>
+    <button class="ibtn" data-sp="off" title="${L('收起  T / Esc', 'Close  T / Esc')}">${ICON.x}</button>`;
 }
 $('#spreadBar')?.addEventListener('click', (e) => {
   const b = e.target.closest('[data-sp]');
@@ -265,10 +268,10 @@ $('#emptyHint').addEventListener('click', async (e) => {
     snapshot(true);
     S.project.items = t.items.map(normItem);
     S.project.printer = t.printer;
-    if (!S.project.name || /^新收纳/.test(S.project.name)) { S.project.name = t.name; $('#projName').textContent = t.name; }
+    if (!S.project.name || /^(新收纳|New set)/.test(S.project.name)) { S.project.name = t.name; $('#projName').textContent = t.name; }
     relayout();
     setTimeout(() => viewer.view('persp', null), 60);
-    toast(`已载入模板：${t.items.length} 个零件`, '撤销', undo);
+    toast(L(`已载入模板：${t.items.length} 个零件`, `Template loaded: ${plural(t.items.length, 'part')}`), L('撤销', 'Undo'), undo);
   }
 });
 
@@ -278,7 +281,7 @@ const THEME_ICON = {
   light: '<svg class="i" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.8"/><path d="M8 1.8v1.4M8 12.8v1.4M1.8 8h1.4M12.8 8h1.4M3.6 3.6l1 1M11.4 11.4l1 1M3.6 12.4l1-1M11.4 4.6l1-1"/></svg>',
   dark: '<svg class="i" viewBox="0 0 16 16"><path d="M13 9.6A5.5 5.5 0 0 1 6.4 3a5.5 5.5 0 1 0 6.6 6.6z"/></svg>',
 };
-const THEME_NAME = { system: '跟随系统', light: '浅色', dark: '深色' };
+const THEME_NAME = { system: L('跟随系统', 'System'), light: L('浅色', 'Light'), dark: L('深色', 'Dark') };
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 function applyTheme(pref, announce = false) {
   const dark = pref === 'dark' || (pref === 'system' && darkMQ.matches);
@@ -288,8 +291,8 @@ function applyTheme(pref, announce = false) {
   viewer.setTheme(dark);
   const b = $('#btnTheme');
   b.innerHTML = THEME_ICON[pref];
-  b.title = `外观：${THEME_NAME[pref]}（点击切换）`;
-  if (announce) toast(`外观：${THEME_NAME[pref]}`);
+  b.title = L(`外观：${THEME_NAME[pref]}（点击切换）`, `Appearance: ${THEME_NAME[pref]} (click to switch)`);
+  if (announce) toast(L(`外观：${THEME_NAME[pref]}`, `Appearance: ${THEME_NAME[pref]}`));
 }
 applyTheme(document.documentElement.dataset.themePref || 'system');
 darkMQ.addEventListener('change', () => { if (document.documentElement.dataset.themePref === 'system') applyTheme('system'); });
@@ -298,6 +301,21 @@ $('#btnTheme').addEventListener('click', () => {
   const cur = document.documentElement.dataset.themePref || 'system';
   applyTheme(order[(order.indexOf(cur) + 1) % 3], true);
 });
+// 界面语言：外观按钮左边一个小按钮，中文界面写 EN、英文界面写「中」。点一下先把没存的改动存掉，再记住选择、刷新页面
+{
+  const b = document.createElement('button');
+  b.className = 'ibtn lang-btn';
+  b.id = 'btnLang';
+  b.textContent = EN ? '中' : 'EN';
+  b.title = EN ? '中文界面 · Switch to Chinese' : 'English · 切换到英文界面';
+  b.setAttribute('aria-label', b.title);
+  b.style.cssText = 'width:auto;min-width:24px;padding:0 4px;font:600 11px var(--mono)';
+  b.addEventListener('click', async () => {
+    if (S.unsaved) { clearTimeout(S.saveTimer); await save(); }
+    setLang(EN ? 'zh' : 'en');
+  });
+  $('#btnTheme').before(b);
+}
 // 点选：盒子和它的盖子是一组。点一下选中盒子并掀开盖子、浮出每格装的物料；再点盖子就选中盖子（盖子合上）。
 // 叠着的盒子各是各的：点下面那个，压在上面的整摞抬起来。Alt 直接选中点到的零件
 const rootOf = (id) => { let it = item(id); for (let k = 0; k < 6 && it?.on && item(it.on); k++) it = item(it.on); return it?.id || id; };
@@ -345,12 +363,12 @@ function issuesFor(id) {
     const map = new Map();
     const add = (k, m) => { if (!map.has(k)) map.set(k, []); map.get(k).push(m); };
     for (const w of projectWarnings(S.laid, S.project)) add(w.id, w.msg);
-    for (const [a, b] of overlaps(S.laid)) { const m = `占位重叠：${laid(a)?.address} ↔ ${laid(b)?.address}`; add(a, m); add(b, m); }
+    for (const [a, b] of overlaps(S.laid)) { const m = L(`占位重叠：${laid(a)?.address} ↔ ${laid(b)?.address}`, `Overlap: ${laid(a)?.address} ↔ ${laid(b)?.address}`); add(a, m); add(b, m); }
     issueMemo = { laid: S.laid, map };
   }
   const it = laid(id);
   if (!it) return [];
-  return [...info(it.type, it.params).warnings, ...(issueMemo.map.get(id) || []), ...(S.errors.has(id) ? ['构建失败：' + S.errors.get(id)] : [])];
+  return [...info(it.type, it.params).warnings, ...(issueMemo.map.get(id) || []), ...(S.errors.has(id) ? [L('构建失败：', 'Build failed: ') + S.errors.get(id)] : [])];
 }
 const laid = (id) => S.laid.find((i) => i.id === id);
 
@@ -382,7 +400,7 @@ function restoreState(txt) {
   $('#projName').textContent = S.project.name;
 }
 function undo() {
-  if (!S.history.length) return toast('没有可撤销的操作');
+  if (!S.history.length) return toast(L('没有可撤销的操作', 'Nothing to undo'));
   S.future.push(snapState());
   restoreState(S.history.pop());
   if (S.sel && !item(S.sel)) S.sel = null;
@@ -424,7 +442,7 @@ function addItem(type, params = {}, extra = {}) {
   const p = normalize(type, params);
   if (type === 'BP') {
     const ex = S.project.items.find((i) => i.type === 'BP');
-    if (ex) { ex.params = { ...p, letter: ex.params.letter ?? p.letter }; relayout(); select(ex.id); toast('每个项目只有一块底板，已更新现有底板（Ctrl+Z 撤销）'); return ex; }
+    if (ex) { ex.params = { ...p, letter: ex.params.letter ?? p.letter }; relayout(); select(ex.id); toast(L('每个项目只有一块底板，已更新现有底板（Ctrl+Z 撤销）', 'One baseplate per set: updated the existing one (Ctrl+Z to undo)')); return ex; }
   }
   const it = normItem({ type, params: p, ...extra });
   const host = laid(boxOf(S.sel));
@@ -442,7 +460,7 @@ function addItem(type, params = {}, extra = {}) {
   relayout();
   select(it.id);
   const pl = S.laid.find((i) => i.type === 'BP');
-  if (pl && !it.on && type !== 'BP' && it.at[0] >= pl.size.gx) toast('底板已满，零件放在板外', '扩大底板', () => wizard.open());
+  if (pl && !it.on && type !== 'BP' && it.at[0] >= pl.size.gx) toast(L('底板已满，零件放在板外', 'Baseplate full: part placed off the plate'), L('扩大底板', 'Resize baseplate'), () => wizard.open());
   return it;
 }
 function removeItem(id) {
@@ -459,7 +477,7 @@ function removeItem(id) {
   if (S.mat && !curMat()?.in) clearMat();
   S.sel = null;
   relayout();
-  toast(`已删除 ${kill.size} 个零件`, '撤销', undo);
+  toast(L(`已删除 ${kill.size} 个零件`, `Deleted ${plural(kill.size, 'part')}`), L('撤销', 'Undo'), undo);
 }
 function duplicateItem(id) {
   const it = item(id);
@@ -484,7 +502,7 @@ function duplicateItem(id) {
   }
   relayout();
   select(c.id);
-  if (c.at[0] >= (plate?.size.gx ?? 99)) toast('底板已满，复制件放在板外', '扩大底板', () => wizard.open());
+  if (c.at[0] >= (plate?.size.gx ?? 99)) toast(L('底板已满，复制件放在板外', 'Baseplate full: copy placed off the plate'), L('扩大底板', 'Resize baseplate'), () => wizard.open());
 }
 
 function select(id, { open = true } = {}) {
@@ -527,7 +545,7 @@ function setSync(state, text) {
 function scheduleSave() {
   if (!S.name) return;
   S.unsaved = true;
-  setSync('saving', '保存中…');
+  setSync('saving', L('保存中…', 'Saving…'));
   clearTimeout(S.saveTimer);
   S.saveTimer = setTimeout(save, 450);
 }
@@ -538,17 +556,17 @@ async function save() {
     if (!r.ok) throw new Error(await r.text());
     S.unsaved = false;
     S.lastHash = (await r.json()).hash;
-    setSync('saved', `已保存 · projects/${S.name}.json`);
+    setSync('saved', L(`已保存 · projects/${S.name}.json`, `Saved · projects/${S.name}.json`));
   } catch (e) {
-    setSync('error', '保存失败');
+    setSync('error', L('保存失败', 'Save failed'));
     console.error(e);
   }
 }
 async function loadProject(name, { keepView = false, fit = !keepView } = {}) {
   const r = await fetch(`/api/project/${encodeURIComponent(name)}`);
-  if (!r.ok) { toast(`打不开收纳 ${name}`); return false; }
+  if (!r.ok) { toast(L(`打不开收纳 ${name}`, `Can't open set ${name}`)); return false; }
   let data;
-  try { data = JSON.parse(await r.text()); } catch (e) { toast(`收纳文件 JSON 解析失败：${e.message}`); return false; }
+  try { data = JSON.parse(await r.text()); } catch (e) { toast(L(`收纳文件 JSON 解析失败：${e.message}`, `Invalid JSON in set file: ${e.message}`)); return false; }
   const items = [];
   const seen = new Set();
   for (const raw of data.items || []) {
@@ -557,7 +575,7 @@ async function loadProject(name, { keepView = false, fit = !keepView } = {}) {
       if (seen.has(it.id)) it.id = newId(it.type);
       seen.add(it.id);
       items.push(it);
-    } catch (e) { toast(`跳过一个零件：${e.message}`); }
+    } catch (e) { toast(L(`跳过一个零件：${e.message}`, `Skipped a part: ${e.message}`)); }
   }
   S.name = name;
   S.project = { name: data.name || name, note: data.note || '', printer: data.printer || '', theme: data.theme || '', items, materials: (data.materials || []).map(normMaterial) };
@@ -565,7 +583,7 @@ async function loadProject(name, { keepView = false, fit = !keepView } = {}) {
   else if (S.mat && !curMat()) { S.mat = null; viewer.mark(null); }
   else if (S.sel && !item(S.sel)) S.sel = null;
   $('#projName').textContent = S.project.name;
-  document.title = `${S.project.name} · 栗格`;
+  document.title = `${S.project.name} · ${L('栗格', 'LiGrid')}`;
   try { localStorage.setItem('gewu.last', name); } catch { /* 隐私模式 */ }
   history.replaceState(null, '', `?p=${encodeURIComponent(name)}`);
   S.laid = layout(S.project);
@@ -576,13 +594,13 @@ async function loadProject(name, { keepView = false, fit = !keepView } = {}) {
   shelf?.render();
   renderRight();
   syncCodebox();
-  setSync('saved', `已保存 · projects/${name}.json`);
+  setSync('saved', L(`已保存 · projects/${name}.json`, `Saved · projects/${name}.json`));
   S.unsaved = false;
   if (fit) setTimeout(() => viewer.view('persp', null, false), 30);
   return true;
 }
 async function newProject() {
-  const base = '新收纳';
+  const base = L('新收纳', 'New set'); // 也是文件名；载入模板时按这个前缀认「还没起名」
   const list = await (await fetch('/api/projects')).json();
   let n = 1, name = base;
   while (list.some((p) => p.name === name)) name = `${base}-${++n}`;
@@ -595,7 +613,7 @@ async function newProject() {
   await save();
   await loadProject(name);
   shelf?.refresh();
-  toast('已新建收纳');
+  toast(L('已新建收纳', 'New set created'));
   wizard.open();
 }
 
@@ -608,16 +626,16 @@ es.addEventListener('change', async (e) => {
   const d = JSON.parse(e.data);
   if (d.name !== S.name || d.origin === 'ui' || !d.exists) return;
   if (S.unsaved) {
-    setSync('external', '文件被外部修改');
-    toast('收纳文件在外部被修改', '载入外部版本', () => loadProject(S.name, { keepView: true }));
+    setSync('external', L('文件被外部修改', 'Changed outside'));
+    toast(L('收纳文件在外部被修改', 'The set file was changed outside the app'), L('载入外部版本', 'Load it'), () => loadProject(S.name, { keepView: true }));
     return;
   }
   const prevSel = S.sel;
   await loadProject(S.name, { keepView: true });
   if (prevSel && item(prevSel)) select(prevSel);
-  setSync('external', '已同步外部修改');
-  toast('已同步对话里的修改');
-  setTimeout(() => setSync('saved', `已保存 · projects/${S.name}.json`), 2500);
+  setSync('external', L('已同步外部修改', 'Synced external changes'));
+  toast(L('已同步对话里的修改', 'Synced changes from the chat'));
+  setTimeout(() => setSync('saved', L(`已保存 · projects/${S.name}.json`, `Saved · projects/${S.name}.json`)), 2500);
 });
 
 // ───────────────────────── 图层面板 ─────────────────────────
@@ -640,12 +658,12 @@ function renderLayers() {
   if (plate) push(plate, 0);
   for (const it of ground) push(it, plate ? 1 : 0);
   for (const it of all.filter((i) => i.on && !all.some((p) => p.id === i.on))) push(it, 0);
-  el.innerHTML = rows.join('') || `<div class="empty-sel">还没有零件</div>`;
-  $('#layerCount').textContent = `${all.length} 个`;
+  el.innerHTML = rows.join('') || `<div class="empty-sel">${L('还没有零件', 'No parts yet')}</div>`;
+  $('#layerCount').textContent = L(`${all.length} 个`, `${all.length}`);
 }
 function layerMatRow(m, depth) {
   const slot = isSlot(m);
-  return `<div class="layer lm${S.mat === m.id ? ' sel' : ''}${slot ? ' slot' : ''}" data-lm="${esc(m.id)}" style="padding-left:${6 + depth * 14}px" title="${esc([m.mpn, m.desc].filter(Boolean).join(' · ') || (slot ? '只写了标签；点开在右侧填数量' : ''))}">
+  return `<div class="layer lm${S.mat === m.id ? ' sel' : ''}${slot ? ' slot' : ''}" data-lm="${esc(m.id)}" style="padding-left:${6 + depth * 14}px" title="${esc([m.mpn, m.desc].filter(Boolean).join(' · ') || (slot ? L('只写了标签；点开在右侧填数量', 'Label only: click to add a quantity on the right') : ''))}">
     <span class="l-cell">${m.cell || 1}</span>
     <i class="mdot${slot ? ' hollow' : ''}" style="--c:${catOf(m.cat).color}"></i>
     <span class="l-name">${esc(m.value || m.mpn || m.id)}</span>
@@ -654,7 +672,7 @@ function layerMatRow(m, depth) {
   </div>`;
 }
 function layerRow(it, depth, nMat = 0) {
-  const nm = it.name || (it.type === 'BP' ? `底板 ${it.params.letter || 'A'}` : MODULES[it.type].name);
+  const nm = it.name || (it.type === 'BP' ? L(`底板 ${it.params.letter || 'A'}`, `Baseplate ${it.params.letter || 'A'}`) : MODULES[it.type].name);
   const busy = S.building.has(it.id);
   const issues = issuesFor(it.id);
   const warn = issues.length;
@@ -663,9 +681,9 @@ function layerRow(it, depth, nMat = 0) {
     <span class="l-ico">${busy ? '<i class="l-busy"></i>' : ICON[it.type]}</span>
     <span class="l-name">${esc(nm)}</span>
     ${warn ? `<i class="l-warn" title="${esc(issues.join(' · '))}"></i>` : ''}
-    ${nMat ? `<button class="l-mat${S.open.has(it.id) ? ' on' : ''}" data-exp="${it.id}" title="${S.open.has(it.id) ? '收起' : '展开'} ${nMat} 种物料">${nMat}<svg class="i" viewBox="0 0 16 16"><path d="M5 6.5 8 9.5l3-3"/></svg></button>` : ''}
+    ${nMat ? `<button class="l-mat${S.open.has(it.id) ? ' on' : ''}" data-exp="${it.id}" title="${S.open.has(it.id) ? L(`收起 ${nMat} 种物料`, `Collapse ${plural(nMat, 'part')}`) : L(`展开 ${nMat} 种物料`, `Expand ${plural(nMat, 'part')}`)}">${nMat}<svg class="i" viewBox="0 0 16 16"><path d="M5 6.5 8 9.5l3-3"/></svg></button>` : ''}
     <span class="l-addr">${esc(addr)}</span>
-    <button class="ibtn l-eye${it.hidden ? ' off' : ''}" data-eye="${it.id}" title="显示/隐藏">${it.hidden ? ICON.eyeOff : ICON.eye}</button>
+    <button class="ibtn l-eye${it.hidden ? ' off' : ''}" data-eye="${it.id}" title="${L('显示/隐藏', 'Show/hide')}">${it.hidden ? ICON.eyeOff : ICON.eye}</button>
   </div>`;
 }
 $('#layers').addEventListener('click', (e) => {
@@ -688,7 +706,7 @@ function renderAssets() {
   $('#assets').innerHTML = groups.map((g) => `
     <div class="asset-group">${g}</div>
     <div class="asset-grid">${PRESETS.filter((p) => p.group === g).map((p) => `
-      <button class="asset" data-preset="${p.id}" title="添加 ${esc(p.code)}">
+      <button class="asset" data-preset="${p.id}" title="${L('添加', 'Add')} ${esc(p.code)}">
         <img src="./thumbs/${p.id}.png" alt="" loading="lazy" draggable="false">
         <div class="a-meta"><div class="a-name">${esc(p.name)}</div><div class="a-code">${esc(p.code)}</div></div>
         <span class="a-plus">${ICON.plus}</span>
@@ -741,7 +759,7 @@ $('#codeInput').addEventListener('keydown', (e) => {
       relayout();
     } else addItem(type, params);
     e.target.blur();
-    toast(`已生成 ${formatCode(type, params)}`);
+    toast(L(`已生成 ${formatCode(type, params)}`, `Created ${formatCode(type, params)}`));
   } catch (err) {
     $('#codebox').classList.remove('bad'); void $('#codebox').offsetWidth; $('#codebox').classList.add('bad');
     toast(err.message);
@@ -782,43 +800,47 @@ function renderDesign() {
     <div class="head-top">
       <span class="type-badge" style="background:${TYPE_COLOR[it.type]}">${it.type}</span>
       <input class="head-name" data-k="name" value="${esc(it.name)}" placeholder="${esc(mod.name)}" spellcheck="false">
-      <button class="ibtn" data-act="focus" title="聚焦  双击">${ICON.focus}</button>
-      ${it.type !== 'BP' ? `<button class="ibtn" data-act="dup" title="复制  Ctrl+D">${ICON.dup}</button>` : ''}
-      <button class="ibtn" data-act="del" title="删除  Del">${ICON.trash}</button>
+      <button class="ibtn" data-act="focus" title="${L('聚焦  双击', 'Focus  Double-click')}">${ICON.focus}</button>
+      ${it.type !== 'BP' ? `<button class="ibtn" data-act="dup" title="${L('复制  Ctrl+D', 'Duplicate  Ctrl+D')}">${ICON.dup}</button>` : ''}
+      <button class="ibtn" data-act="del" title="${L('删除  Del', 'Delete  Del')}">${ICON.trash}</button>
     </div>
     <div id="codeCard">${codeCard(it)}</div>
-    ${(() => { const is = issuesFor(it.id); return is.length ? `<div class="warn">${esc(is[0])}${is.length > 1 ? ` <span style="opacity:.7">等 ${is.length} 条，见下方信息</span>` : ''}</div>` : ''; })()}
+    ${(() => { const is = issuesFor(it.id); return is.length ? `<div class="warn">${esc(is[0])}${is.length > 1 ? ` <span style="opacity:.7">${L(`等 ${is.length} 条，见下方信息`, `${is.length} in all, see Info below`)}</span>` : ''}</div>` : ''; })()}
   </div>`;
 
   // 位置
   if (it.type !== 'BP') {
     const hosts = S.laid.filter((h2) => h2.id !== it.id && !isDescendant(h2.id, it.id) && (['BX', 'TP', 'CU'].includes(h2.type) || (h2.type === 'LD' && h2.params.style === 'stack')));
-    h += `<div class="sec"><div class="sec-h">位置</div><div class="sec-b">
+    h += `<div class="sec"><div class="sec-h">${L('位置', 'Position')}</div><div class="sec-b">
       ${!it.on ? `<div class="pair">
-        <label class="field"><span class="fl" data-scrub="col">列</span><input data-k="col" value="${colLetter(it.at[0])}" spellcheck="false"></label>
-        <label class="field"><span class="fl" data-scrub="row">行</span><input data-k="row" value="${it.at[1] + 1}"></label>
+        <label class="field"><span class="fl" data-scrub="col">${L('列', 'Col')}</span><input data-k="col" value="${colLetter(it.at[0])}" spellcheck="false"></label>
+        <label class="field"><span class="fl" data-scrub="row">${L('行', 'Row')}</span><input data-k="row" value="${it.at[1] + 1}"></label>
       </div>` : ''}
-      <div class="row"><span class="lbl">放在</span>
+      <div class="row"><span class="lbl">${L('放在', 'On')}</span>
         <select class="field" data-k="on" style="padding:0 6px">
-          <option value="">底板上</option>
+          <option value="">${L('底板上', 'Baseplate')}</option>
           ${hosts.map((h2) => `<option value="${h2.id}" ${it.on === h2.id ? 'selected' : ''}>${esc(h2.address)} · ${esc(h2.name || h2.code)}</option>`).join('')}
         </select></div>
       ${['BX', 'TP', 'CU'].includes(it.type) && (p.lip || p.hinge) && !S.project.items.some((c) => c.on === it.id && c.type === 'LD')
-        ? `<button class="btn line block" data-act="add-lid">${ICON.plus}${p.hinge ? '加翻盖' : '加盖子'}</button>` : ''}
+        ? `<button class="btn line block" data-act="add-lid">${ICON.plus}${p.hinge ? L('加翻盖', 'Add hinged lid') : L('加盖子', 'Add lid')}</button>` : ''}
     </div></div>`;
   }
 
   // 参数分组
   const groups = [];
   for (const d of mod.params) if (!groups.includes(d.group)) groups.push(d.group);
+  // 「尺寸」「分格」两组按参数认（组名在英文界面里是英文）：gx 所在的组、cols 所在的组
+  const sizeG = mod.params.find((d) => d.key === 'gx')?.group;
+  const divG = mod.params.find((d) => d.key === 'cols')?.group;
   for (const g of groups) {
     // 盖子装在盒子上时尺寸跟随盒子
     const follow = it.type === 'LD' && it.on && laid(it.on);
+    const followNote = follow ? `<div class="note">${L(`跟随 ${esc(follow.address)} 盒子：${follow.params.gx}×${follow.params.gy} 格`, `Follows bin ${esc(follow.address)}: ${follow.params.gx} × ${follow.params.gy} units`)}</div>` : '';
     const defs = mod.params.filter((d) => d.group === g && (!d.when || d.when(p)) && !(follow && (d.key === 'gx' || d.key === 'gy')));
-    if (!defs.length) { if (follow && g === '尺寸') h += `<div class="sec"><div class="sec-h">尺寸</div><div class="sec-b"><div class="note">跟随 ${esc(follow.address)} 盒子：${follow.params.gx}×${follow.params.gy} 格</div></div></div>`; continue; }
+    if (!defs.length) { if (follow && g === sizeG) h += `<div class="sec"><div class="sec-h">${esc(g)}</div><div class="sec-b">${followNote}</div></div>`; continue; }
     h += `<div class="sec"><div class="sec-h">${g}</div><div class="sec-b">`;
-    if (follow && g === '尺寸') h += `<div class="note">跟随 ${esc(follow.address)} 盒子：${follow.params.gx}×${follow.params.gy} 格</div>`;
-    const inline = defs.filter((d) => (d.type === 'int' || d.type === 'float') && (g === '尺寸' || g === '分格'));
+    if (follow && g === sizeG) h += followNote;
+    const inline = defs.filter((d) => (d.type === 'int' || d.type === 'float') && (g === sizeG || g === divG));
     if (inline.length) {
       h += `<div class="${inline.length === 3 ? 'trio' : 'pair'}">${inline.map((d) => numField(d, p[d.key])).join('')}</div>`;
     }
@@ -839,12 +861,15 @@ function renderDesign() {
 function colorSection(it) {
   const cur = String(it.color || '').toUpperCase();
   const off = officialColor(cur);
+  // 颜色名：中文界面「中文名 英文名」，英文界面只用拓竹官方英文名（c.en）
   const row = (line, label) => `<div class="sw-line"><span>${label}</span><div class="swatches">${PALETTE.filter((c) => c.line === line).map((c) =>
-    `<button class="sw${c.hex === cur ? ' on' : ''}" style="background:${c.hex}" data-color="${c.hex}" title="${esc(c.name)} ${esc(c.en)} · ${c.line} ${c.code}"></button>`).join('')}</div></div>`;
+    `<button class="sw${c.hex === cur ? ' on' : ''}" style="background:${c.hex}" data-color="${c.hex}" title="${L(`${esc(c.name)} ${esc(c.en)}`, esc(c.en))} · ${c.line} ${c.code}"></button>`).join('')}</div></div>`;
   const near = off ? null : nearestOfficial(cur);
-  return `<div class="sec"><div class="sec-h">耗材颜色 <span class="acts"><span class="sw custom${off ? '' : ' on'}" title="自定义颜色"><input type="color" data-k="color" value="${esc(it.color)}"></span></span></div><div class="sec-b">
-    <div class="sw-cur"><i style="background:${esc(it.color)}"></i>${off ? `<b>${esc(off.name)}</b><span>${esc(off.line)} · ${esc(off.en)} · ${cur}</span>` : `<b>${cur}</b><span>不是拓竹官方色</span><button class="btn line sm" data-act="snap-color" title="换成 ${esc(near.name)} ${near.hex}"><i style="background:${near.hex}"></i>换成${esc(near.name)}</button>`}</div>
-    ${row('PLA Matte', '哑光')}${row('PLA Basic', '基础')}
+  return `<div class="sec"><div class="sec-h">${L('耗材颜色', 'Filament colour')} <span class="acts"><span class="sw custom${off ? '' : ' on'}" title="${L('自定义颜色', 'Custom colour')}"><input type="color" data-k="color" value="${esc(it.color)}"></span></span></div><div class="sec-b">
+    <div class="sw-cur"><i style="background:${esc(it.color)}"></i>${off
+      ? L(`<b>${esc(off.name)}</b><span>${esc(off.line)} · ${esc(off.en)} · ${cur}</span>`, `<b>${esc(off.en)}</b><span>${esc(off.line)} · ${cur}</span>`)
+      : `<b>${cur}</b><span>${L('不是拓竹官方色', 'Not an official Bambu colour')}</span><button class="btn line sm" data-act="snap-color" title="${L(`换成 ${esc(near.name)} ${near.hex}`, `Use ${esc(near.en)} ${near.hex}`)}"><i style="background:${near.hex}"></i>${L(`换成${esc(near.name)}`, `Use ${esc(near.en)}`)}</button>`}</div>
+    ${row('PLA Matte', L('哑光', 'Matte'))}${row('PLA Basic', L('基础', 'Basic'))}
   </div></div>`;
 }
 // 配色主题：一键给整套换色（底板 / 盒身 / 按种类配盖子）
@@ -861,9 +886,9 @@ function themeSection() {
       <span class="tc-sw"><i style="background:${t.plate}"></i><i style="background:${t.body}"></i>${show.map((c) => `<i style="background:${c}"></i>`).join('')}</span>
       <b>${esc(t.name)}</b><span>${esc(t.note)}</span></button>`;
   }).join('');
-  return `<div class="sec"><div class="sec-h">配色主题 <span class="muted" style="font-weight:400">拓竹官方 PLA</span></div><div class="sec-b">
+  return `<div class="sec"><div class="sec-h">${L('配色主题', 'Colour theme')} <span class="muted" style="font-weight:400">${L('拓竹官方 PLA', 'Bambu PLA')}</span></div><div class="sec-b">
     <div class="themes">${cards}</div>
-    ${nonOfficial ? `<div class="note">${nonOfficial} 个零件用的不是拓竹官方色 <button class="link" data-act="snap-colors">换成最接近的</button></div>` : ''}
+    ${nonOfficial ? `<div class="note">${L(`${nonOfficial} 个零件用的不是拓竹官方色`, `${plural(nonOfficial, 'part')} not in official Bambu colours`)} <button class="link" data-act="snap-colors">${L('换成最接近的', 'Use nearest')}</button></div>` : ''}
   </div></div>`;
 }
 function setTheme(id) {
@@ -873,7 +898,7 @@ function setTheme(id) {
   const n = recolor(S.project.items, S.laid, S.project.materials, t);
   S.project.theme = t.id;
   relayout({ build: false });
-  toast(n ? `配色「${t.name}」：改了 ${n} 个零件的颜色` : `已经是「${t.name}」配色`, n ? '撤销' : null, n ? undo : null);
+  toast(n ? L(`配色「${t.name}」：改了 ${n} 个零件的颜色`, `${t.name} theme: recoloured ${plural(n, 'part')}`) : L(`已经是「${t.name}」配色`, `Already using the ${t.name} theme`), n ? L('撤销', 'Undo') : null, n ? undo : null);
 }
 
 function isDescendant(id, ancestor) {
@@ -886,7 +911,7 @@ function codeCard(it) {
   const i = info(it.type, it.params);
   return `<div class="code-card">
     <div><div class="cc-code">${esc(it.code)}</div><div class="cc-sub">${esc(it.address)} · ${i.size.map((v) => +v.toFixed(1)).join(' × ')} mm</div></div>
-    <button class="ibtn" data-act="copy" title="复制栗格码">${ICON.copy}</button>
+    <button class="ibtn" data-act="copy" title="${L('复制栗格码', 'Copy LiGrid code')}">${ICON.copy}</button>
   </div>`;
 }
 function renderCodeCard() { const it = laid(S.sel); const el = $('#codeCard'); if (it && el) el.innerHTML = codeCard(it); syncCodebox(); }
@@ -915,23 +940,23 @@ function paramRow(it, d, v) {
 }
 function unsupportedHint(v) {
   const bad = [...new Set([...String(v || '')].filter((c) => c !== ' ' && c !== '|' && !isSupported(c)))];
-  return bad.length ? `<div class="hint" style="color:var(--warn)">无法刻：${esc(bad.join(' '))}（会被跳过）</div>` : '';
+  return bad.length ? `<div class="hint" style="color:var(--warn)">${L(`无法刻：${esc(bad.join(' '))}（会被跳过）`, `Can't engrave: ${esc(bad.join(' '))} (skipped)`)}</div>` : '';
 }
 
 // 分格图 + 标签
 function labelsEditor(it) {
   const mod = MODULES.BX;
   const p = { ...it.params, tab: it.params.hinge ? 'none' : it.params.tab };
-  const L = mod.layout(p);
-  const W = 252, sc = (W - 12) / L.W, H = L.D * sc + 26;
-  const X = (x) => 6 + (x + L.W / 2) * sc, Y = (y) => 6 + (L.D / 2 - y) * sc;
+  const lay = mod.layout(p);
+  const W = 252, sc = (W - 12) / lay.W, H = lay.D * sc + 26;
+  const X = (x) => 6 + (x + lay.W / 2) * sc, Y = (y) => 6 + (lay.D / 2 - y) * sc;
   let s = `<svg class="cellmap" viewBox="0 0 ${W} ${H}" style="aspect-ratio:${W}/${H}">`;
-  s += `<rect x="6" y="6" width="${L.W * sc}" height="${L.D * sc}" rx="${3.75 * sc}" fill="var(--raised)" stroke="var(--cell-line)"/>`;
-  for (const c of L.cells) {
+  s += `<rect x="6" y="6" width="${lay.W * sc}" height="${lay.D * sc}" rx="${3.75 * sc}" fill="var(--raised)" stroke="var(--cell-line)"/>`;
+  for (const c of lay.cells) {
     const x = X(c.x0), y = Y(c.y1), w = (c.x1 - c.x0) * sc, hh = (c.y1 - c.y0) * sc;
     const inCell = matsIn(it.id, c.i + 1);
     s += `<rect class="c${S.hlCell === c.i ? ' hl' : ''}${S.matPick ? ' pick' : ''}" data-cell="${c.i}" x="${x}" y="${y}" width="${w}" height="${hh}" rx="${Math.min(p.corner * sc, 4)}"/>`;
-    if (inCell.length) s += `<circle class="mdot-svg" cx="${x + w - 5.5}" cy="${y + hh - 5.5}" r="2.8" style="fill:${catOf(inCell[0].cat).color}"><title>${esc(inCell.map((m) => `${m.value || m.id} ×${m.qty}`).join('、'))}</title></circle>`;
+    if (inCell.length) s += `<circle class="mdot-svg" cx="${x + w - 5.5}" cy="${y + hh - 5.5}" r="2.8" style="fill:${catOf(inCell[0].cat).color}"><title>${esc(inCell.map((m) => `${m.value || m.id} ×${m.qty}`).join(L('、', ', ')))}</title></circle>`;
     if (p.tab !== 'none') {
       const td = Math.min(p.tabDepth, (c.y1 - c.y0) * 0.62) * sc;
       s += `<rect class="tab" x="${x + 1}" y="${p.tab === 'back' ? y + 1 : y + hh - td - 1}" width="${w - 2}" height="${td}" rx="2"/>`;
@@ -943,12 +968,13 @@ function labelsEditor(it) {
       s += `<text class="t" x="${x + w / 2}" y="${p.tab === 'front' ? y + hh - 6 : y + Math.min(hh / 2, 14)}" text-anchor="middle" style="font-size:${fs}px">${esc(String(lab).replace(/\|/g, ' '))}</text>`;
     }
   }
-  s += `<text class="front" x="${W / 2}" y="${H - 6}" text-anchor="middle">前 · 正面刻码一侧</text></svg>`;
-  const n = L.cells.length;
-  const inputs = L.cells.map((c) => `<label class="field text${S.hlCell === c.i ? ' hl' : ''}" data-li="${c.i}"><span class="fl">${c.i + 1}</span><input data-k="label-${c.i}" data-label="${c.i}" value="${esc((p.labels || [])[c.i] || '')}" spellcheck="false" placeholder="—">${matTag(it.id, c.i + 1)}</label>`).join('');
-  return `${pickBanner(it)}${s}<div class="hint" style="margin:-2px 0 0;color:var(--text-3);font-size:11px">按小键盘顺序计数：前排左起为 1。${p.hinge ? '翻盖盒的标签刻在盖面上' : '标签刻在斜台上'}，| 换行。${p.hinge && S.project.items.some((c) => c.on === it.id && c.type === 'LD') ? ` <a class="link" data-goto="${S.project.items.find((c) => c.on === it.id && c.type === 'LD').id}">选中盖子改前沿标题 →</a>` : ''}</div>
+  s += `<text class="front" x="${W / 2}" y="${H - 6}" text-anchor="middle">${L('前 · 正面刻码一侧', 'Front · engraved code side')}</text></svg>`;
+  const n = lay.cells.length;
+  const inputs = lay.cells.map((c) => `<label class="field text${S.hlCell === c.i ? ' hl' : ''}" data-li="${c.i}"><span class="fl">${c.i + 1}</span><input data-k="label-${c.i}" data-label="${c.i}" value="${esc((p.labels || [])[c.i] || '')}" spellcheck="false" placeholder="—">${matTag(it.id, c.i + 1)}</label>`).join('');
+  const lidId = p.hinge && S.project.items.find((c) => c.on === it.id && c.type === 'LD')?.id;
+  return `${pickBanner(it)}${s}<div class="hint" style="margin:-2px 0 0;color:var(--text-3);font-size:11px">${L(`按小键盘顺序计数：前排左起为 1。${p.hinge ? '翻盖盒的标签刻在盖面上' : '标签刻在斜台上'}，| 换行。`, `Numpad order: front-left is 1. ${p.hinge ? 'Labels are engraved on the lid top' : 'Labels are engraved on the label shelf'}; | breaks a line.`)}${lidId ? ` <a class="link" data-goto="${lidId}">${L('选中盖子改前沿标题 →', 'Select the lid to edit its title →')}</a>` : ''}</div>
     <div class="labels">${inputs}</div>
-    ${n > 1 ? `<div style="display:flex;gap:6px"><button class="btn line" data-act="labels-paste" style="flex:1;justify-content:center">批量粘贴</button><button class="btn line" data-act="labels-clear">清空</button></div>` : ''}
+    ${n > 1 ? `<div style="display:flex;gap:6px"><button class="btn line" data-act="labels-paste" style="flex:1;justify-content:center">${L('批量粘贴', 'Paste list')}</button><button class="btn line" data-act="labels-clear">${L('清空', 'Clear')}</button></div>` : ''}
     ${unsupportedHint((p.labels || []).join(''))}`;
 }
 
@@ -969,33 +995,34 @@ function pocketsEditor(it) {
     s += `<text class="n" x="${X(+k.x)}" y="${Y(+k.y) + 3}" text-anchor="middle">${i + 1}</text>${dot}`;
   });
   s += `</svg>`;
-  const shapes = [['rect', '矩形'], ['circle', '圆'], ['slot', '长圆'], ['finger', '指槽']];
+  const shapes = [['rect', L('矩形', 'Rect')], ['circle', L('圆', 'Circle')], ['slot', L('长圆', 'Slot')], ['finger', L('指槽', 'Finger')]];
   const rows = (p.pockets || []).map((k, i) => {
     const round = k.shape === 'circle' || k.shape === 'finger';
     const f = (key, short, unit) => `<label class="field"><span class="fl" data-scrub="pk-${i}-${key}">${short}</span><input data-k="pk-${i}-${key}" data-pk="${i}" data-pkk="${key}" value="${fmtNum(+k[key] || 0)}" inputmode="decimal"><span class="unit">${unit}</span></label>`;
     return `<div class="pocket${S.hlPocket === i ? ' hl' : ''}" data-pi="${i}">
       <div class="pocket-h"><span class="mono muted" style="width:14px;text-align:center">${i + 1}</span>
         <div class="seg">${shapes.map(([v, l]) => `<button data-pks="${i}" data-v="${v}" class="${k.shape === v ? 'on' : ''}">${l}</button>`).join('')}</div>
-        <button class="ibtn" data-pkdel="${i}" title="删除">${ICON.x}</button></div>
-      <div class="trio">${f('x', 'X', 'mm')}${f('y', 'Y', 'mm')}${f('depth', '深', 'mm')}</div>
+        <button class="ibtn" data-pkdel="${i}" title="${L('删除', 'Delete')}">${ICON.x}</button></div>
+      <div class="trio">${f('x', 'X', 'mm')}${f('y', 'Y', 'mm')}${f('depth', L('深', 'Dp'), 'mm')}</div>
       <div class="trio">${f('w', round ? '⌀' : 'W', 'mm')}${round ? '' : f('d', 'D', 'mm')}${k.shape === 'rect' ? f('r', 'R', 'mm') : ''}</div>
-      ${k.shape !== 'finger' ? `<label class="field text"><input data-k="pk-${i}-label" data-pk="${i}" data-pkk="label" data-text="1" value="${esc(k.label || '')}" placeholder="凹槽下方刻字（可空）" spellcheck="false"></label>` : ''}
+      ${k.shape !== 'finger' ? `<label class="field text"><input data-k="pk-${i}-label" data-pk="${i}" data-pkk="label" data-text="1" value="${esc(k.label || '')}" placeholder="${L('凹槽下方刻字（可空）', 'Text below the pocket (optional)')}" spellcheck="false"></label>` : ''}
     </div>`;
   }).join('');
-  return `${pickBanner(it)}${s}<div class="pockets">${rows}</div><button class="btn line block" data-act="pk-add">${ICON.plus}添加凹槽</button>`;
+  return `${pickBanner(it)}${s}<div class="pockets">${rows}</div><button class="btn line block" data-act="pk-add">${ICON.plus}${L('添加凹槽', 'Add pocket')}</button>`;
 }
 
 function infoSection(it) {
   const i = info(it.type, it.params);
   const m = S.meshes.get(it.id);
   const vol = m ? m.volume / 1000 : null;
-  return `<div class="sec-h">信息</div><div class="sec-b">
+  const units = L(`${it.size.gx} × ${it.size.gy} 格`, `${it.size.gx} × ${it.size.gy} units`);
+  return `<div class="sec-h">${L('信息', 'Info')}</div><div class="sec-b">
     <dl class="info-grid">
-      <dt>外形</dt><dd>${i.size.map((v) => +v.toFixed(2)).join(' × ')} mm</dd>
-      <dt>占位</dt><dd>${it.type === 'BP' ? `${it.size.gx} × ${it.size.gy} 格` : `${it.size.gx} × ${it.size.gy} 格 · ${it.address}`}</dd>
-      <dt>实体体积</dt><dd>${vol != null ? vol.toFixed(1) + ' cm³' : '…'}</dd>
-      <dt>PLA 上限</dt><dd>${vol != null ? '≈ ' + Math.round(vol * 1.24) + ' g' : '…'}</dd>
-      ${m ? `<dt>网格</dt><dd>${(m.indices.length / 3).toLocaleString()} 面 · ${m.ms} ms</dd>` : ''}
+      <dt>${L('外形', 'Size')}</dt><dd>${i.size.map((v) => +v.toFixed(2)).join(' × ')} mm</dd>
+      <dt>${L('占位', 'Footprint')}</dt><dd>${it.type === 'BP' ? units : `${units} · ${it.address}`}</dd>
+      <dt>${L('实体体积', 'Volume')}</dt><dd>${vol != null ? vol.toFixed(1) + ' cm³' : '…'}</dd>
+      <dt>${L('PLA 上限', 'PLA max')}</dt><dd>${vol != null ? '≈ ' + Math.round(vol * 1.24) + ' g' : '…'}</dd>
+      ${m ? `<dt>${L('网格', 'Mesh')}</dt><dd>${L(`${(m.indices.length / 3).toLocaleString()} 面`, `${(m.indices.length / 3).toLocaleString('en-US')} tris`)} · ${m.ms} ms</dd>` : ''}
     </dl>
     ${i.lines.map((l) => `<div class="note">${esc(l)}</div>`).join('')}
     ${issuesFor(it.id).map((w) => `<div class="warn">${esc(w)}</div>`).join('')}
@@ -1014,35 +1041,35 @@ function projectPanel() {
   const rows = items.filter((i) => i.type !== 'BP').sort((a, b) => a.address.localeCompare(b.address, 'zh')).map((i) => `
     <tr data-goto="${i.id}"><td class="a">${esc(i.address.split('·')[1] || i.address)}</td><td>${esc(i.name || MODULES[i.type].name)}</td><td class="c">${esc(i.code)}</td></tr>`).join('');
   return `<div class="head">
-      <div class="head-top"><span class="type-badge" style="background:var(--text);color:var(--panel)">收纳</span>
+      <div class="head-top"><span class="type-badge" style="background:var(--text);color:var(--panel)">${L('收纳', 'Set')}</span>
         <input class="head-name" data-k="projname" value="${esc(S.project.name)}" spellcheck="false"></div>
       ${S.project.note ? `<div class="muted" style="line-height:17px">${esc(S.project.note)}</div>` : ''}
     </div>
-    <div class="sec"><div class="sec-h">计数</div><div class="sec-b">
+    <div class="sec"><div class="sec-h">${L('计数', 'Counts')}</div><div class="sec-b">
       <div class="stat-row">
-        <div class="stat"><b>${used}<span style="font-size:11px;color:var(--text-3)">/${total}</span></b><span>格已占用</span></div>
-        <div class="stat"><b>${cells}</b><span>分格 / 槽位</span></div>
-        <div class="stat"><b>${Math.round(vol * 1.24)}</b><span>g PLA 上限</span></div>
+        <div class="stat"><b>${used}<span style="font-size:11px;color:var(--text-3)">/${total}</span></b><span>${L('格已占用', 'units used')}</span></div>
+        <div class="stat"><b>${cells}</b><span>${L('分格 / 槽位', 'slots')}</span></div>
+        <div class="stat"><b>${Math.round(vol * 1.24)}</b><span>${L('g PLA 上限', 'g PLA max')}</span></div>
       </div>
-      ${ov.map(([a, b]) => `<div class="warn">占位重叠：${esc(laid(a)?.address)} 与 ${esc(laid(b)?.address)}</div>`).join('')}
+      ${ov.map(([a, b]) => `<div class="warn">${L(`占位重叠：${esc(laid(a)?.address)} 与 ${esc(laid(b)?.address)}`, `Overlap: ${esc(laid(a)?.address)} and ${esc(laid(b)?.address)}`)}</div>`).join('')}
       ${projectWarnings(items, S.project).map((w) => `<div class="warn" data-goto="${w.id}" style="cursor:pointer">${esc(w.msg)}</div>`).join('')}
     </div></div>
-    <div class="sec"><div class="sec-h">打印机与底板</div><div class="sec-b">
+    <div class="sec"><div class="sec-h">${L('打印机与底板', 'Printer & baseplate')}</div><div class="sec-b">
       ${(() => { const pr = printerOf(S.project); const [a, b] = maxPlate(pr); return `<button class="printer-card" data-act="wizard">
         <div class="pc-bed" style="aspect-ratio:${pr.bedW}/${pr.bedD}"></div>
-        <div class="pc-txt"><b>Bambu Lab ${esc(pr.name)}</b><span>${pr.bedW}×${pr.bedD} · 最大 ${a}×${b} 格</span></div>
-        <span class="pc-go">更换</span></button>`; })()}
-      ${plate?.params.mount === 'skadis' ? '<div class="note">挂在 IKEA SKÅDIS 洞洞板上：挂架在打印页的分盘里</div>' : ''}
+        <div class="pc-txt"><b>Bambu Lab ${esc(pr.name)}</b><span>${pr.bedW}×${pr.bedD} · ${L(`最大 ${a}×${b} 格`, `max ${a} × ${b} units`)}</span></div>
+        <span class="pc-go">${L('更换', 'Change')}</span></button>`; })()}
+      ${plate?.params.mount === 'skadis' ? `<div class="note">${L('挂在 IKEA SKÅDIS 洞洞板上：挂架在打印页的分盘里', 'Hangs on an IKEA SKÅDIS pegboard: brackets are on the Print tab plates')}</div>` : ''}
     </div></div>
     ${themeSection()}
-    <div class="sec"><div class="sec-h">清单 <span class="acts"><button class="ibtn" data-act="csv" title="导出 CSV">${ICON.dl}</button></span></div><div class="sec-b">
-      <table class="bom">${rows || '<tr><td class="muted">还没有零件</td></tr>'}</table>
+    <div class="sec"><div class="sec-h">${L('清单', 'Parts list')} <span class="acts"><button class="ibtn" data-act="csv" title="${L('导出 CSV', 'Export CSV')}">${ICON.dl}</button></span></div><div class="sec-b">
+      <table class="bom">${rows || `<tr><td class="muted">${L('还没有零件', 'No parts yet')}</td></tr>`}</table>
     </div></div>
     ${matsSection()}
-    <div class="sec"><div class="sec-h">提示</div><div class="sec-b">
-      <div class="note">点选零件编辑参数；拖动零件按格吸附移动</div>
-      <div class="note">顶部输入栗格码回车，直接生成或改写选中零件</div>
-      <div class="note">在 Claude Code 里描述需求，它会改 projects/${esc(S.name || '…')}.json，这里实时刷新</div>
+    <div class="sec"><div class="sec-h">${L('提示', 'Tips')}</div><div class="sec-b">
+      <div class="note">${L('点选零件编辑参数；拖动零件按格吸附移动', 'Click a part to edit it; drag to move it, snapping to the grid')}</div>
+      <div class="note">${L('顶部输入栗格码回车，直接生成或改写选中零件', 'Type a LiGrid code at the top and press Enter to create a part or rewrite the selected one')}</div>
+      <div class="note">${L(`在 Claude Code 里描述需求，它会改 projects/${esc(S.name || '…')}.json，这里实时刷新`, `Describe what you need in Claude Code: it edits projects/${esc(S.name || '…')}.json and this view updates live`)}</div>
     </div></div>`;
 }
 
@@ -1055,7 +1082,7 @@ pane.addEventListener('click', (e) => {
   if (act === 'del' && it) return removeItem(it.id);
   if (act === 'dup' && it) return duplicateItem(it.id);
   if (act === 'focus' && it) return viewer.view(viewer.viewKind || 'persp', it.id);
-  if (act === 'copy' && it) { navigator.clipboard?.writeText(formatCode(it.type, it.params)); return toast('已复制栗格码'); }
+  if (act === 'copy' && it) { navigator.clipboard?.writeText(formatCode(it.type, it.params)); return toast(L('已复制栗格码', 'LiGrid code copied')); }
   if (act === 'csv') return exportCSV();
   if (act === 'wizard') return wizard.open();
   if (act === 'pick-cancel') return cancelPick();
@@ -1065,7 +1092,7 @@ pane.addEventListener('click', (e) => {
   if (mgo) { e.preventDefault(); const m = (S.project.materials || []).find((x) => x.id === mgo.dataset.mgo); showMatsTab(); return revealMaterial(m); }
   if (act === 'add-lid' && it) return addItem('LD', {});
   if (act === 'theme') return setTheme(t.closest('[data-theme]').dataset.theme);
-  if (act === 'snap-colors') { snapshot(true); const n = snapToOfficial(S.project.items); relayout({ build: false }); return toast(`${n} 个零件换成了最接近的拓竹官方色`, '撤销', undo); }
+  if (act === 'snap-colors') { snapshot(true); const n = snapToOfficial(S.project.items); relayout({ build: false }); return toast(L(`${n} 个零件换成了最接近的拓竹官方色`, `${plural(n, 'part')} switched to the nearest official Bambu colour`), L('撤销', 'Undo'), undo); }
   if (act === 'snap-color' && it) return setProp(it.id, { color: nearestOfficial(it.color).hex });
   if (act === 'labels-clear' && it) return setParams(it.id, { labels: [] });
   if (act === 'labels-paste' && it) return pasteLabels(it);
@@ -1112,8 +1139,8 @@ pane.addEventListener('input', (e) => {
   if (t.dataset.k === 'name') { it.name = t.value; renderLayers(); scheduleSave(); return; }
   if (t.dataset.label != null) {
     const labels = [...(it.params.labels || [])];
-    const L = MODULES.BX.layout(it.params).cells.length;
-    while (labels.length < L) labels.push('');
+    const nCells = MODULES.BX.layout(it.params).cells.length;
+    while (labels.length < nCells) labels.push('');
     labels[+t.dataset.label] = t.value;
     while (labels.length && !labels[labels.length - 1]) labels.pop();
     return setParams(it.id, { labels }, { render: false });
@@ -1201,10 +1228,10 @@ pane.addEventListener('pointerdown', (e) => {
 function pasteLabels(it) {
   const n = MODULES.BX.layout(it.params).cells.length;
   modal(`<div class="sheet" style="width:min(520px,calc(100vw - 48px))">
-    <div class="sheet-h"><div><h2>批量粘贴标签</h2><p>每行或用逗号分隔一个，按小键盘顺序（前排左起为 1）填入 ${n} 格</p></div><button class="ibtn" data-close>${ICON.x}</button></div>
+    <div class="sheet-h"><div><h2>${L('批量粘贴标签', 'Paste labels')}</h2><p>${L(`每行或用逗号分隔一个，按小键盘顺序（前排左起为 1）填入 ${n} 格`, `One per line or comma-separated, filled in numpad order (front-left is 1) into ${plural(n, 'compartment')}`)}</p></div><button class="ibtn" data-close>${ICON.x}</button></div>
     <div style="padding:16px 24px 20px;display:grid;gap:12px">
       <textarea id="pasteBox" rows="8" style="width:100%;resize:vertical;border:1px solid var(--line);border-radius:8px;padding:10px;font:13px/20px var(--mono);outline-color:var(--accent)" placeholder="0R, 10R, 100R, 1k&#10;4k7, 10k, 47k, 100k">${esc((it.params.labels || []).join(', '))}</textarea>
-      <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn line" data-close>取消</button><button class="btn primary" id="pasteOk">填入</button></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn line" data-close>${L('取消', 'Cancel')}</button><button class="btn primary" id="pasteOk">${L('填入', 'Fill in')}</button></div>
     </div></div>`);
   $('#pasteBox').focus();
   $('#pasteOk').onclick = () => {
@@ -1225,7 +1252,7 @@ function setPrinter(id) {
   S.project.printer = id;
   try { localStorage.setItem('gewu.printer', id); } catch { /* 隐私模式 */ }
   relayout({ build: false });
-  toast(`打印机：${printerOf(S.project).name}`, '撤销', undo);
+  toast(L(`打印机：${printerOf(S.project).name}`, `Printer: ${printerOf(S.project).name}`), L('撤销', 'Undo'), undo);
 }
 function applyPlate({ printer, gx, gy, mount }) {
   snapshot(true);
@@ -1237,7 +1264,7 @@ function applyPlate({ printer, gx, gy, mount }) {
   else S.project.items.unshift(normItem({ type: 'BP', code, params: { mount } }));
   relayout();
   const pl = S.project.items.find((i) => i.type === 'BP');
-  toast(`${formatCode('BP', pl.params)} · ${printerOf(S.project).name}${mount === 'skadis' ? ' · SKÅDIS 挂架已加进打印' : ''}`, '撤销', undo);
+  toast(`${formatCode('BP', pl.params)} · ${printerOf(S.project).name}${mount === 'skadis' ? L(' · SKÅDIS 挂架已加进打印', ' · SKÅDIS brackets added to print') : ''}`, L('撤销', 'Undo'), undo);
 }
 const printUI = createPrint({ S, esc, ICON, toast, download, laid, select: (id) => select(id), setPrinter, openWizard: () => wizard.open() });
 const wizard = createWizard({ S, esc, modal, closeModal, toast, applyPlate, bambuPrinter: () => printUI.bambu?.prefs?.printer || null });
@@ -1284,7 +1311,7 @@ function startPick(m) {
   document.body.classList.add('picking');
   mats.render();
   renderRight();
-  toast(`${m.value || m.id} 放哪一格？在 3D 里点那个格子，或者点右侧分格图。Esc 取消`);
+  toast(L(`${m.value || m.id} 放哪一格？在 3D 里点那个格子，或者点右侧分格图。Esc 取消`, `Where does ${m.value || m.id} go? Click a compartment in 3D or on the map at right. Esc to cancel`));
 }
 function cancelPick() {
   S.matPick = null;
@@ -1297,7 +1324,7 @@ function pickCell(id, pt) {
   if (!id) return cancelPick();
   const box = laid(boxOf(id));
   const cells = box ? cellsOf(box) : [];
-  if (!cells.length || !pt) { toast('点一个分格盒、定制盒或编带架里的格子'); return; }
+  if (!cells.length || !pt) { toast(L('点一个分格盒、定制盒或编带架里的格子', 'Click a compartment in a divided bin, custom bin or tape holder')); return; }
   const lx = pt.x - box.pos.x, ly = pt.y - box.pos.y;
   const dist = (k) => Math.hypot(Math.max(k.rect.x0 - lx, 0, lx - k.rect.x1), Math.max(k.rect.y0 - ly, 0, ly - k.rect.y1));
   const c = cells.reduce((a, b) => (dist(b) < dist(a) ? b : a));
@@ -1325,12 +1352,13 @@ function assignMaterial(mid, boxId, cell) {
   document.body.classList.remove('picking');
   relayout();
   revealMaterial(m);
-  toast(`${m.value || m.id} → ${locOf(m, S.laid)}${others.length ? `，和 ${others.map((o) => o.value || o.id).join('、')} 同一格` : ''}`, '撤销', undo);
+  toast(`${m.value || m.id} → ${locOf(m, S.laid)}${others.length ? L(`，和 ${others.map((o) => o.value || o.id).join('、')} 同一格`, `, shared with ${others.map((o) => o.value || o.id).join(', ')}`) : ''}`, L('撤销', 'Undo'), undo);
 }
 function pickBanner(it) {
   const m = S.matPick && (S.project.materials || []).find((x) => x.id === S.matPick);
   if (!m) return '';
-  return `<div class="pick-banner"><i class="mdot" style="--c:${catOf(m.cat).color}"></i><span>把 <b>${esc(m.value || m.id)}</b>${m.pkg ? ` <small>${esc(m.pkg)}</small>` : ''} 放进第几格？点下面的格子</span><button class="ibtn" data-act="pick-cancel" title="取消  Esc">${ICON.x}</button></div>`;
+  const what = `<b>${esc(m.value || m.id)}</b>${m.pkg ? ` <small>${esc(m.pkg)}</small>` : ''}`;
+  return `<div class="pick-banner"><i class="mdot" style="--c:${catOf(m.cat).color}"></i><span>${L(`把 ${what} 放进第几格？点下面的格子`, `Which compartment for ${what}? Click one below`)}</span><button class="ibtn" data-act="pick-cancel" title="${L('取消  Esc', 'Cancel  Esc')}">${ICON.x}</button></div>`;
 }
 function matTag(boxId, n) {
   const mm = matsIn(boxId, n);
@@ -1340,21 +1368,21 @@ function matTag(boxId, n) {
 }
 function matsSection() {
   const all = inventory(S.project.materials || [], S.laid);
-  if (!all.length) return `<div class="sec"><div class="sec-h">物料</div><div class="sec-b">
-    <div class="note">给盒子的分格写上标签（10k、100n…），这里就会按格列出物料；选中一条可以填数量、型号、项目。</div></div></div>`;
+  if (!all.length) return `<div class="sec"><div class="sec-h">${L('物料', 'Parts')}</div><div class="sec-b">
+    <div class="note">${L('给盒子的分格写上标签（10k、100n…），这里就会按格列出物料；选中一条可以填数量、型号、项目。', 'Label the compartments (10k, 100n…) and the parts are listed here by compartment. Select one to add quantity, part number and project.')}</div></div></div>`;
   const st = materialStats(all);
-  const bar = st.cats.map((c) => `<i style="--c:${catOf(c.key).color};flex-grow:${c.kinds}" title="${esc(catOf(c.key).name)} ${c.kinds} 种"></i>`).join('');
+  const bar = st.cats.map((c) => `<i style="--c:${catOf(c.key).color};flex-grow:${c.kinds}" title="${esc(catOf(c.key).name)} ${L(`${c.kinds} 种`, c.kinds)}"></i>`).join('');
   const warns = materialWarnings(S.project.materials || [], S.laid);
   const unplaced = (S.project.materials || []).filter((m) => !locOf(m, S.laid)).length;
-  return `<div class="sec"><div class="sec-h">物料 <span class="acts"><button class="ibtn" data-act="mats-table" title="物料表 · 统计"><svg class="i" viewBox="0 0 16 16"><rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M2.5 9.8h11M6.5 6.5V13"/></svg></button></span></div><div class="sec-b">
+  return `<div class="sec"><div class="sec-h">${L('物料', 'Parts')} <span class="acts"><button class="ibtn" data-act="mats-table" title="${L('物料表 · 统计', 'Parts table · stats')}"><svg class="i" viewBox="0 0 16 16"><rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M2.5 9.8h11M6.5 6.5V13"/></svg></button></span></div><div class="sec-b">
     <div class="stat-row">
-      <div class="stat" data-act="mats" style="cursor:pointer"><b>${st.total.kinds}</b><span>种物料</span></div>
-      <div class="stat"><b>${st.total.registered ? int(st.total.qty) : '—'}</b><span>件${st.total.slots ? ` · ${st.total.registered} 种有数` : ''}</span></div>
-      <div class="stat"><b>${st.total.amount ? `¥${st.total.amount < 1000 ? st.total.amount.toFixed(0) : int(Math.round(st.total.amount))}` : '—'}</b><span>金额</span></div>
+      <div class="stat" data-act="mats" style="cursor:pointer"><b>${st.total.kinds}</b><span>${L('种物料', 'part types')}</span></div>
+      <div class="stat"><b>${st.total.registered ? int(st.total.qty) : '—'}</b><span>${L(`件${st.total.slots ? ` · ${st.total.registered} 种有数` : ''}`, `pcs${st.total.slots ? ` · ${st.total.registered} counted` : ''}`)}</span></div>
+      <div class="stat"><b>${st.total.amount ? `¥${st.total.amount < 1000 ? st.total.amount.toFixed(0) : int(Math.round(st.total.amount))}` : '—'}</b><span>${L('金额', 'value')}</span></div>
     </div>
     <div class="mt-bar sm">${bar}</div>
     <div class="mat-catline">${st.cats.map((c) => `<span><i style="--c:${catOf(c.key).color}"></i>${esc(catOf(c.key).name)} ${c.kinds}</span>`).join('')}</div>
-    ${unplaced ? `<div class="warn" data-act="mats" style="cursor:pointer">还有 ${unplaced} 种没放进分格 →</div>` : ''}
+    ${unplaced ? `<div class="warn" data-act="mats" style="cursor:pointer">${L(`还有 ${unplaced} 种没放进分格 →`, `${plural(unplaced, 'part')} not in a compartment yet →`)}</div>` : ''}
     ${warns.map((w) => `<div class="warn">${esc(w.msg)}</div>`).join('')}
   </div></div>`;
 }
@@ -1378,14 +1406,14 @@ $('#btnTour').addEventListener('click', () => (tour.active ? tour.stop() : tour.
 printUI.getBambu();
 
 function exportCSV() {
-  const rows = [['位置码', '栗格码', '名称', '分格', '标签']];
+  const rows = [EN ? ['Position code', 'LiGrid code', 'Name', 'Compartments', 'Labels'] : ['位置码', '栗格码', '名称', '分格', '标签']];
   for (const i of S.laid) {
     if (i.type === 'BP') continue;
     const labels = i.type === 'BX' ? (i.params.labels || []).map((l, k) => `${k + 1}:${l}`).join(' ') : '';
     rows.push([i.address, i.code, i.name || MODULES[i.type].name, i.type === 'BX' ? i.params.cols * i.params.rows : '', labels]);
   }
   const csv = '﻿' + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\r\n');
-  download(new TextEncoder().encode(csv), `${S.project.name}_清单.csv`, 'text/csv');
+  download(new TextEncoder().encode(csv), `${S.project.name}_${L('清单', 'parts-list')}.csv`, 'text/csv');
 }
 function download(bytes, name, type = 'application/octet-stream') {
   const url = URL.createObjectURL(new Blob([bytes], { type }));
@@ -1427,10 +1455,10 @@ function popover(anchor, html, onClick) {
 $('#projBtn').addEventListener('click', async (e) => {
   const btn = e.currentTarget;
   const list = await (await fetch('/api/projects')).json();
-  const ago = (t) => { const s = (Date.now() - t) / 1000; return s < 60 ? '刚刚' : s < 3600 ? `${Math.round(s / 60)} 分钟前` : s < 86400 ? `${Math.round(s / 3600)} 小时前` : `${Math.round(s / 86400)} 天前`; };
+  const ago = (t) => { const s = (Date.now() - t) / 1000; return s < 60 ? L('刚刚', 'just now') : s < 3600 ? L(`${Math.round(s / 60)} 分钟前`, `${Math.round(s / 60)} min ago`) : s < 86400 ? L(`${Math.round(s / 3600)} 小时前`, `${Math.round(s / 3600)} h ago`) : L(`${Math.round(s / 86400)} 天前`, `${plural(Math.round(s / 86400), 'day')} ago`); };
   popover(btn, `<div class="pop-title">projects/</div>
     ${list.map((p) => `<button class="pi${p.name === S.name ? ' on' : ''}" data-v="open:${esc(p.name)}">${ICON.folder}<span>${esc(p.title)}</span><small>${ago(p.mtime)}</small></button>`).join('')}
-    <hr><button class="pi" data-v="new">${ICON.plus}<span>新建收纳</span></button>`, (v) => {
+    <hr><button class="pi" data-v="new">${ICON.plus}<span>${L('新建收纳', 'New set')}</span></button>`, (v) => {
     if (v === 'new') return newProject();
     loadProject(v.slice(5));
   });
@@ -1439,33 +1467,33 @@ $('#projBtn').addEventListener('click', async (e) => {
 $('#btnRules').addEventListener('click', showRules);
 function showRules() {
   modal(`<div class="sheet">
-    <div class="sheet-h"><div><h2>栗格计数法</h2><p>一个零件 = 一个栗格码；一个位置 = 一个位置码。说得出，就做得出。</p></div><button class="ibtn" data-close>${ICON.x}</button></div>
+    <div class="sheet-h"><div><h2>${L('栗格计数法', 'LiGrid counting rules')}</h2><p>${L('一个零件 = 一个栗格码；一个位置 = 一个位置码。说得出，就做得出。', 'One part = one LiGrid code; one place = one position code. If you can say it, you can print it.')}</p></div><button class="ibtn" data-close>${ICON.x}</button></div>
     <div class="rules">
-      <div class="rule"><span class="k">格 · G</span><div class="big">42<small>mm</small></div><p>水平计数单位。宽、深都按格数说，1 格盒外形 41.5 mm，留 0.5 mm 缝。兼容 Gridfinity。</p></div>
-      <div class="rule"><span class="k">层 · H</span><div class="big">7<small>mm</small></div><p>高度计数单位。3 层盒 = 21 mm 到口沿，另加 4 mm 堆叠唇。底座占 1 层，所以内腔深 = (层 − 1) × 7。</p></div>
-      <div class="rule"><span class="k">分 · DIV</span><div class="big">列×行</div><p>盒内分格按列 × 行计。4×2 就是左右 4 列、前后 2 行，共 8 格。</p></div>
-      <div class="rule full"><span class="k">栗格码 · CODE</span>
+      <div class="rule"><span class="k">${L('格 · G', 'Unit · G')}</span><div class="big">42<small>mm</small></div><p>${L('水平计数单位。宽、深都按格数说，1 格盒外形 41.5 mm，留 0.5 mm 缝。兼容 Gridfinity。', 'Horizontal unit. Width and depth are counted in units; a 1-unit bin measures 41.5 mm, leaving a 0.5 mm gap. Gridfinity compatible.')}</p></div>
+      <div class="rule"><span class="k">${L('层 · H', 'Layer · H')}</span><div class="big">7<small>mm</small></div><p>${L('高度计数单位。3 层盒 = 21 mm 到口沿，另加 4 mm 堆叠唇。底座占 1 层，所以内腔深 = (层 − 1) × 7。', 'Height unit. A 3-layer bin is 21 mm to the rim, plus a 4 mm stacking lip. The base takes 1 layer, so cavity depth = (layers − 1) × 7.')}</p></div>
+      <div class="rule"><span class="k">${L('分 · DIV', 'Divisions · DIV')}</span><div class="big">${L('列×行', 'C×R')}</div><p>${L('盒内分格按列 × 行计。4×2 就是左右 4 列、前后 2 行，共 8 格。', 'Compartments are counted as columns × rows. 4×2 means 4 columns left to right and 2 rows front to back: 8 compartments.')}</p></div>
+      <div class="rule full"><span class="k">${L('栗格码 · CODE', 'LiGrid code')}</span>
         <div class="codeline"><span class="c1">BX</span><i>-</i><span class="c2">2x1x3</span><i>-</i><span class="c3">4x2</span><i>.</i><span class="c4">M</span></div>
         <div class="legend">
-          <b class="k1">BX</b><span>类型：BX 分格盒 · LD 盖子 · TP 编带架 · BP 底板 · CU 定制盒</span>
-          <b class="k2">2x1x3</b><span>宽 × 深 × 高：2 格 × 1 格 × 3 层（底板写 BP-5x4，或 BP-F230x180 按抽屉毫米尺寸补边）</span>
-          <b class="k3">4x2</b><span>分格：4 列 × 2 行（编带架这里写编带宽度，如 TP-2x2x2-8）</span>
-          <b class="k4">.M</b><span>可选标记：H 翻盖合页（盒 BX.H 配盖 LD.H）· M 磁铁 · N 无堆叠唇 · P 无标签台 · S 叠放盖 · L 编带架加唇 · K 挂 IKEA SKÅDIS 洞洞板（底板）</span>
+          <b class="k1">BX</b><span>${L('类型：BX 分格盒 · LD 盖子 · TP 编带架 · BP 底板 · CU 定制盒', 'Type: BX divided bin · LD lid · TP tape holder · BP baseplate · CU custom bin')}</span>
+          <b class="k2">2x1x3</b><span>${L('宽 × 深 × 高：2 格 × 1 格 × 3 层（底板写 BP-5x4，或 BP-F230x180 按抽屉毫米尺寸补边）', 'Width × depth × height: 2 units × 1 unit × 3 layers (baseplates: BP-5x4, or BP-F230x180 to fill a drawer given in mm)')}</span>
+          <b class="k3">4x2</b><span>${L('分格：4 列 × 2 行（编带架这里写编带宽度，如 TP-2x2x2-8）', 'Compartments: 4 columns × 2 rows (tape holders put the tape width here, e.g. TP-2x2x2-8)')}</span>
+          <b class="k4">.M</b><span>${L('可选标记：H 翻盖合页（盒 BX.H 配盖 LD.H）· M 磁铁 · N 无堆叠唇 · P 无标签台 · S 叠放盖 · L 编带架加唇 · K 挂 IKEA SKÅDIS 洞洞板（底板）', 'Optional flags: H hinged lid (bin BX.H with lid LD.H) · M magnets · N no stacking lip · P no label shelf · S stacking lid · L tape holder lip · K hangs on an IKEA SKÅDIS pegboard (baseplate)')}</span>
         </div>
-        <p>每个盒子正面左下角都刻着自己的栗格码 —— 看一眼实物，就能复刻同一个零件。</p>
+        <p>${L('每个盒子正面左下角都刻着自己的栗格码 —— 看一眼实物，就能复刻同一个零件。', 'Every bin has its own LiGrid code engraved at the lower left of its front. Read it off the real thing to print the same part again.')}</p>
       </div>
-      <div class="rule wide"><span class="k">位置码 · ADDRESS</span>
+      <div class="rule wide"><span class="k">${L('位置码 · ADDRESS', 'Position code')}</span>
         <div style="display:flex;gap:20px;align-items:center">
           <div class="chess">
             <span></span>${['A', 'B', 'C', 'D', 'E'].map((c) => `<span>${c}</span>`).join('')}
             ${[4, 3, 2, 1].map((r) => `<span>${r}</span>${[0, 1, 2, 3, 4].map((c) => `<div class="sq${r === 1 && (c === 2 || c === 3) ? ' on' : ''}"></div>`).join('')}`).join('')}
           </div>
-          <p>棋盘记法：列 A、B、C… 从左往右，行 1、2、3… 从前往后。盒子的位置 = 它左前角所在格。<br><br>图中高亮的 2×1 盒子位于 <code>A·C1</code>（A 号底板，C 列第 1 行）。</p>
+          <p>${L('棋盘记法：列 A、B、C… 从左往右，行 1、2、3… 从前往后。盒子的位置 = 它左前角所在格。<br><br>图中高亮的 2×1 盒子位于 <code>A·C1</code>（A 号底板，C 列第 1 行）。', 'Chess notation: columns A, B, C… left to right, rows 1, 2, 3… front to back. A bin\'s position is the unit under its front-left corner.<br><br>The highlighted 2×1 bin is at <code>A·C1</code> (baseplate A, column C, row 1).')}</p>
         </div></div>
-      <div class="rule wide"><span class="k">分格序 · INDEX</span>
+      <div class="rule wide"><span class="k">${L('分格序 · INDEX', 'Compartment number')}</span>
         <div style="display:flex;gap:20px;align-items:center">
           <div class="numpad">${[5, 6, 7, 8, 1, 2, 3, 4].map((n) => `<div class="${n === 1 ? 'one' : ''}">${n}</div>`).join('')}</div>
-          <p>小键盘顺序：前排左起为 1，向右递增，再往后一排。<br><br>完整地址：<code>A·C1-6</code> = A 号底板 C1 盒子的第 6 格。</p>
+          <p>${L('小键盘顺序：前排左起为 1，向右递增，再往后一排。<br><br>完整地址：<code>A·C1-6</code> = A 号底板 C1 盒子的第 6 格。', 'Numpad order: front-left is 1, counting to the right, then the next row back.<br><br>Full address: <code>A·C1-6</code> = compartment 6 of bin C1 on baseplate A.')}</p>
         </div></div>
     </div></div>`);
 }
@@ -1561,8 +1589,9 @@ $('#btnExportAll').addEventListener('click', () => $('.tabs[data-for="right"] [d
 
 // ───────────────────────── 启动 ─────────────────────────
 renderAssets();
-fetch('/api/hello').then((r) => r.json()).then((h) => { const b = $('.brand'); if (b) b.title = `栗格 LiGrid ${h.version}${h.exe ? ' · exe' : ''}
-项目目录 ${h.projects}`; }).catch(() => {});
+fetch('/api/hello').then((r) => r.json()).then((h) => { const b = $('.brand'); if (b) b.title = L(`栗格 LiGrid ${h.version}${h.exe ? ' · exe' : ''}
+项目目录 ${h.projects}`, `LiGrid ${h.version}${h.exe ? ' · exe' : ''}
+Projects folder ${h.projects}`); }).catch(() => {});
 (async () => {
   const qs = new URLSearchParams(location.search);
   const q = qs.get('p');

@@ -1,6 +1,7 @@
 // 栗格 LiGrid — 系统常量
 // 底层几何严格沿用 Gridfinity 规范（https://gridfinity.xyz/specification/），
 // 以保证与社区底板 / 盒子互通。所有数值单位均为 mm。
+import { L, EN } from './i18n.js';
 
 export const SYS = {
   name: '栗格',
@@ -69,8 +70,8 @@ export const PRINTERS = [
   BED('X2D', 'X2D', 256, 256),
   BED('A2L', 'A2L', 330, 320),
   BED('H2S', 'H2S', 340, 320),
-  BED('H2D', 'H2D', 325, 320, { also: 'H2D Pro', models: ['H2D Pro', 'H2D'], note: '按单喷头可达区 325 mm' }),
-  BED('H2C', 'H2C', 325, 320, { note: '按单喷头可达区 325 mm' }),
+  BED('H2D', 'H2D', 325, 320, { also: 'H2D Pro', models: ['H2D Pro', 'H2D'], note: L('按单喷头可达区 325 mm', 'Single-nozzle reach: 325 mm') }),
+  BED('H2C', 'H2C', 325, 320, { note: L('按单喷头可达区 325 mm', 'Single-nozzle reach: 325 mm') }),
 ];
 export const printerOf = (project) => PRINTERS.find((p) => p.id === project?.printer) || PRINTERS[1];
 // Bambu Studio 机型名（"Bambu Lab A1 mini 0.4 nozzle"）→ PRINTERS 项
@@ -156,4 +157,5 @@ export const PALETTE = [
 ];
 // 色值 → 官方色（同色值取第一个）；不是官方色返回 null
 export const officialColor = (hex) => PALETTE.find((q) => q.hex === String(hex || '').toUpperCase()) || null;
-export const colorName = (hex) => officialColor(hex)?.name || String(hex || '').toUpperCase();
+// 界面上的颜色名：英文界面用拓竹官方英文名（en）
+export const colorName = (hex) => officialColor(hex)?.[EN ? 'en' : 'name'] || String(hex || '').toUpperCase();

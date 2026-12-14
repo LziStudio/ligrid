@@ -3,6 +3,7 @@
 //   · 右上角 ? 按钮随时重看；URL 加 ?tour=0 关掉，?tour=1 强制开始（截图用）
 //   · 不拦截点击：遮罩只是变暗，用户随时可以直接操作；有弹窗时教程先让开
 import { MODULES } from '/src/core/index.js';
+import { L, plural } from '/src/core/i18n.js';
 
 const KEY = 'gewu.tour';
 
@@ -23,11 +24,11 @@ export function createTour(ctx) {
   function explain(it) {
     const p = it.params, name = MODULES[it.type]?.name || it.type;
     const parts = [name];
-    if (p.gx) parts.push(`${p.gx}×${p.gy} 格`);
-    if (p.gz) parts.push(`${p.gz} 层高`);
-    if (it.type === 'BX' && p.cols) parts.push(`${p.cols}×${p.rows} 分格`);
-    if (p.hinge || p.style === 'hinge') parts.push('翻盖');
-    if (p.magnets) parts.push('磁铁');
+    if (p.gx) parts.push(L(`${p.gx}×${p.gy} 格`, `${p.gx} × ${p.gy} ${p.gx * p.gy === 1 ? 'unit' : 'units'}`));
+    if (p.gz) parts.push(L(`${p.gz} 层高`, `${plural(p.gz, 'layer')} tall`));
+    if (it.type === 'BX' && p.cols) parts.push(L(`${p.cols}×${p.rows} 分格`, `${p.cols} × ${p.rows} ${p.cols * p.rows === 1 ? 'compartment' : 'compartments'}`));
+    if (p.hinge || p.style === 'hinge') parts.push(L('翻盖', 'hinged lid'));
+    if (p.magnets) parts.push(L('磁铁', 'magnets'));
     return parts.join(' · ');
   }
 
@@ -35,82 +36,94 @@ export function createTour(ctx) {
     const box = demoBox();
     return [
       {
-        title: '欢迎来到栗格',
-        body: `参数化的 Gridfinity 收纳系统。记住两个数就够了：<b>1 格 = 42 mm</b> 管宽和深，<b>1 层 = 7 mm</b> 管高。下面花 40 秒认识一下界面。`,
+        title: L('欢迎来到栗格', 'Welcome to LiGrid'),
+        body: L(`参数化的 Gridfinity 收纳系统。记住两个数就够了：<b>1 格 = 42 mm</b> 管宽和深，<b>1 层 = 7 mm</b> 管高。下面花 40 秒认识一下界面。`,
+          `Parametric Gridfinity storage. Two numbers are all you need: <b>1 unit = 42 mm</b> for width and depth, <b>1 layer = 7 mm</b> for height. Take 40 seconds to learn your way around.`),
         art: ART.grid,
-        next: '开始',
+        next: L('开始', 'Start'),
       },
       {
         target: '#paneLayers', side: 'right', hl: '#layers .l-addr',
-        title: '图层与位置码',
-        body: `每行一个零件，盖子缩进在盒子下面。右侧的小标签是<b>位置码</b>：<code>C2</code> = C 列第 2 行（列从左往右，行从前往后，像棋盘）。完整写法前面加底板号：<code>A·C2</code>。`,
+        title: L('图层与位置码', 'Layers and position codes'),
+        body: L(`每行一个零件，盖子缩进在盒子下面。右侧的小标签是<b>位置码</b>：<code>C2</code> = C 列第 2 行（列从左往右，行从前往后，像棋盘）。完整写法前面加底板号：<code>A·C2</code>。`,
+          `One part per row, with lids indented under their bin. The tag on the right is the <b>position code</b>: <code>C2</code> = column C, row 2 (columns left to right, rows front to back, like a chessboard). The full form adds the baseplate letter: <code>A·C2</code>.`),
         enter: () => leftTab('layers'),
       },
       box && {
         target: '#viewport', side: 'inside', ring: () => box.id,
-        title: '试一试：点一个盒子',
-        body: `在 3D 里单击圈出的盒子。<b>第一次点选中整组</b>（盒 + 盖），再点一次深入到盖子。按住拖动可以换格子，方向键一格一格挪。`,
-        try: '在 3D 里点一下盒子',
+        title: L('试一试：点一个盒子', 'Try it: click a bin'),
+        body: L(`在 3D 里单击圈出的盒子。<b>第一次点选中整组</b>（盒 + 盖），再点一次深入到盖子。按住拖动可以换格子，方向键一格一格挪。`,
+          `Click the circled bin in the 3D view. <b>The first click selects the group</b> (bin + lid); click again to select the lid. Drag to move it to another unit, or nudge it one unit at a time with the arrow keys.`),
+        try: L('在 3D 里点一下盒子', 'Click a bin in the 3D view'),
         enter: () => select(null),
         check: () => !!selItem() && selItem().type !== 'BP',
-        ok: () => `已选中 ${selItem()?.address || ''}`,
+        ok: () => L(`已选中 ${selItem()?.address || ''}`, `Selected ${selItem()?.address || ''}`),
       },
       {
         target: '#paneDesign', side: 'left',
-        title: '这串字就是零件本身',
+        title: L('这串字就是零件本身', 'The code is the part'),
         body: () => {
           const it = selItem() || box;
           return it
-            ? `黑卡片上的 <code>${it.code}</code> 是它的<b>栗格码</b>：${explain(it)}。复制给朋友、敲进命令行、或者念给 Claude，出来的都是同一个零件。下面的参数一改，3D 马上跟着变。`
-            : `每个零件都有一个<b>栗格码</b>，复制给朋友、敲进命令行、或者念给 Claude，出来的都是同一个零件。`;
+            ? L(`黑卡片上的 <code>${it.code}</code> 是它的<b>栗格码</b>：${explain(it)}。复制给朋友、敲进命令行、或者念给 Claude，出来的都是同一个零件。下面的参数一改，3D 马上跟着变。`,
+              `<code>${it.code}</code> on the black card is its <b>LiGrid code</b>: ${explain(it)}. Send it to a friend, type it in the command line or read it to Claude, and you get the same part. Change a parameter below and the 3D view follows.`)
+            : L(`每个零件都有一个<b>栗格码</b>，复制给朋友、敲进命令行、或者念给 Claude，出来的都是同一个零件。`,
+              `Every part has a <b>LiGrid code</b>. Send it to a friend, type it in the command line or read it to Claude, and you get the same part.`);
         },
         enter: () => { rightTab('design'); if (!S.sel && box) select(box.id); },
       },
       {
         target: '[data-act="spread"]', side: 'top', pad: 4, lite: true,
-        title: '点盒子就开盖',
-        body: `在 3D 里点一下盒子：盖子自动掀开，每一格上浮出装的物料和数量；点空白处合上。<kbd>O</kbd> 全部开盖，<kbd>T</kbd> 摊开叠着的盒子，<kbd>⇧</kbd><kbd>T</kbd> 把所有收纳摆在一起看。`,
-        try: '在 3D 里点一个盒子',
+        title: L('点盒子就开盖', 'Click a bin to open it'),
+        body: L(`在 3D 里点一下盒子：盖子自动掀开，每一格上浮出装的物料和数量；点空白处合上。<kbd>O</kbd> 全部开盖，<kbd>T</kbd> 摊开叠着的盒子，<kbd>⇧</kbd><kbd>T</kbd> 把所有收纳摆在一起看。`,
+          `Click a bin in the 3D view: the lid opens and each compartment shows its parts and quantity. Click empty space to close it. <kbd>O</kbd> opens all lids, <kbd>T</kbd> spreads out stacked bins, <kbd>⇧</kbd><kbd>T</kbd> lays out all your storage sets together.`),
+        try: L('在 3D 里点一个盒子', 'Click a bin in the 3D view'),
         enter: () => { if (S.sel) select(null); },
         check: () => !!S.sel && viewer.flags.open,
-        ok: () => '盖子掀开了',
+        ok: () => L('盖子掀开了', 'Lid open'),
         hold: 1800,
       },
       {
         target: '#paneAssets', side: 'right',
-        title: '组件库',
-        body: `点一下就加进项目，自动放到底板的第一个空位。上面的输入框可以直接敲栗格码回车；顶部命令栏 <kbd>Ctrl</kbd> <kbd>K</kbd> 也行。`,
+        title: L('组件库', 'Components'),
+        body: L(`点一下就加进项目，自动放到底板的第一个空位。上面的输入框可以直接敲栗格码回车；顶部命令栏 <kbd>Ctrl</kbd> <kbd>K</kbd> 也行。`,
+          `Click a component to add it; it goes to the first free spot on the baseplate. You can also type a LiGrid code in the box above and press Enter, or use the top bar with <kbd>Ctrl</kbd> <kbd>K</kbd>.`),
         enter: () => leftTab('assets'),
         leave: () => leftTab('layers'),
       },
       {
         target: '#shelf', side: 'right',
-        title: '收纳',
-        body: `你所有的收纳都在这里，一套一行，右边是它装了几种物料。在 Claude Code 里新建的收纳也会马上出现在这儿。`,
+        title: L('收纳', 'Storage sets'),
+        body: L(`你所有的收纳都在这里，一套一行，右边是它装了几种物料。在 Claude Code 里新建的收纳也会马上出现在这儿。`,
+          `All your storage sets are here, one per row, with how many kinds of parts each one holds. Sets you create in Claude Code show up here right away.`),
       },
       {
         target: '#paneMats', side: 'right',
-        title: '物料',
-        body: `分格上写的标签就是物料：<code>10k</code>、<code>100n</code> 会按盒子一格一格列出来。点一条，3D 里掀开盒盖、点亮那一格，右边可以填数量、型号、用在哪个项目。按项目、种类筛选，也能看全部收纳。`,
+        title: L('物料', 'Parts'),
+        body: L(`分格上写的标签就是物料：<code>10k</code>、<code>100n</code> 会按盒子一格一格列出来。点一条，3D 里掀开盒盖、点亮那一格，右边可以填数量、型号、用在哪个项目。按项目、种类筛选，也能看全部收纳。`,
+          `Compartment labels are your parts list: <code>10k</code>, <code>100n</code> are listed bin by bin, compartment by compartment. Click one to open its lid in 3D and light up its compartment, then record quantity, part number and project on the right. Filter by project or category, or view every storage set.`),
         enter: () => leftTab('mats'),
         leave: () => leftTab('layers'),
       },
       {
         target: '[data-act="wizard"]', side: 'left', pad: 4,
-        title: '底板与打印机',
-        body: `选放在<b>桌面</b>还是挂在 <b>IKEA SKÅDIS 洞洞板</b>上，再选拓竹打印机型号，生成一次就能打完的底板。`,
+        title: L('底板与打印机', 'Baseplate and printer'),
+        body: L(`选放在<b>桌面</b>还是挂在 <b>IKEA SKÅDIS 洞洞板</b>上，再选拓竹打印机型号，生成一次就能打完的底板。`,
+          `Choose the <b>desk</b> or an <b>IKEA SKÅDIS pegboard</b>, then your Bambu Lab printer, and get a baseplate that prints in one go.`),
         enter: () => { rightTab('design'); select(null); },
       },
       {
         target: '#btnExportAll', side: 'bottom', pad: 4,
-        title: '去打印',
-        body: `按热床自动分盘、按 AMS 里装的耗材颜色配槽位，一键送进 Bambu Studio。`,
+        title: L('去打印', 'Print'),
+        body: L(`按热床自动分盘、按 AMS 里装的耗材颜色配槽位，一键送进 Bambu Studio。`,
+          `Parts are split into plates to fit your bed and matched to AMS slots by filament colour, then sent to Bambu Studio in one click.`),
       },
       {
         target: '#btnTour', side: 'bottom', pad: 4,
-        title: '就这些',
-        body: `想再看一遍，点这个问号。右边「计数规则」是速查表，左边的按钮切换深浅色。常用键：<kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> 切视角、<kbd>F</kbd> 聚焦选中、<kbd>X</kbd> 剖面。`,
-        next: '开始用',
+        title: L('就这些', `That's it`),
+        body: L(`想再看一遍，点这个问号。右边「计数规则」是速查表，左边的按钮切换深浅色。常用键：<kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> 切视角、<kbd>F</kbd> 聚焦选中、<kbd>X</kbd> 剖面。`,
+          `Click this question mark to see the tour again. “Counting rules” on the right is a cheat sheet, and the button on the left switches light and dark. Shortcuts: <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> switch views, <kbd>F</kbd> focuses the selection, <kbd>X</kbd> section view.`),
+        next: L('开始用', 'Get started'),
       },
     ].filter(Boolean);
   }
@@ -160,17 +173,17 @@ export function createTour(ctx) {
     const body = typeof st.body === 'function' ? st.body() : st.body;
     card.innerHTML = `
       ${st.art || ''}
-      <div class="tour-k">${idx === 0 ? '新手指引' : `${idx} / ${n}`}</div>
+      <div class="tour-k">${idx === 0 ? L('新手指引', 'Quick tour') : `${idx} / ${n}`}</div>
       <h3 id="tourTitle">${st.title}</h3>
       <p>${body}</p>
       ${st.try ? `<div class="tour-try"><i></i><span>${st.try}</span></div>` : ''}
       <div class="tour-foot">
         <div class="tour-dots">${idx === 0 ? '' : steps.slice(1).map((_, i) => `<b class="${i + 1 === idx ? 'on' : i + 1 < idx ? 'done' : ''}"></b>`).join('')}</div>
-        ${idx < steps.length - 1 ? `<button class="btn ghost sm" data-t="skip">${idx === 0 ? '跳过' : '结束指引'}</button>` : ''}
-        ${idx > 0 ? '<button class="btn line sm" data-t="back">上一步</button>' : ''}
+        ${idx < steps.length - 1 ? `<button class="btn ghost sm" data-t="skip">${idx === 0 ? L('跳过', 'Skip') : L('结束指引', 'End tour')}</button>` : ''}
+        ${idx > 0 ? `<button class="btn line sm" data-t="back">${L('上一步', 'Back')}</button>` : ''}
         ${st.try
-          ? '<button class="btn line sm" data-t="next">先跳过</button>'
-          : `<button class="btn primary sm" data-t="next">${st.next || '下一步'}</button>`}
+          ? `<button class="btn line sm" data-t="next">${L('先跳过', 'Skip')}</button>`
+          : `<button class="btn primary sm" data-t="next">${st.next || L('下一步', 'Next')}</button>`}
       </div>`;
     card.classList.toggle('wide', !!st.art);
     root.classList.toggle('lite', !!st.lite);
@@ -184,9 +197,9 @@ export function createTour(ctx) {
   function markDone(st, card, already) {
     st.done = true;
     const t = card.querySelector('.tour-try');
-    if (t) { t.classList.add('ok'); t.querySelector('span').textContent = already ? `已经会了 · ${st.ok?.() || ''}` : st.ok?.() || '完成'; }
+    if (t) { t.classList.add('ok'); t.querySelector('span').textContent = already ? L(`已经会了 · ${st.ok?.() || ''}`, `Already done · ${st.ok?.() || ''}`) : st.ok?.() || L('完成', 'Done'); }
     const nb = card.querySelector('[data-t="next"]');
-    if (nb) { nb.textContent = '下一步'; nb.classList.replace('line', 'primary'); nb.focus({ preventScroll: true }); }
+    if (nb) { nb.textContent = L('下一步', 'Next'); nb.classList.replace('line', 'primary'); nb.focus({ preventScroll: true }); }
   }
 
   function next() { if (idx >= steps.length - 1) return stop(true); show(idx + 1); }
@@ -322,8 +335,8 @@ function artGrid() {
   const hx0 = bw + 10;
   g += line([hx0, 0, z0], [hx0, 0, zt], 'dm') + line([bw + 2, 0, z0], [hx0 + 3, 0, z0], 'dt') + line([bw + 2, 0, zt], [hx0 + 3, 0, zt], 'dt');
   const [wx, wy] = P(bw / 2, oy, 0), [hx, hy] = P(hx0, 0, (z0 + zt) / 2);
-  g += `<text x="${f1(wx - 8)}" y="${f1(wy + 18)}" class="tx" text-anchor="end">2 格 = 84 mm</text>`;
-  g += `<text x="${f1(hx + 8)}" y="${f1(hy + 4)}" class="tx">3 层 = 21 mm</text>`;
+  g += `<text x="${f1(wx - 8)}" y="${f1(wy + 18)}" class="tx" text-anchor="end">${L('2 格 = 84 mm', '2 units = 84 mm')}</text>`;
+  g += `<text x="${f1(hx + 8)}" y="${f1(hy + 4)}" class="tx">${L('3 层 = 21 mm', '3 layers = 21 mm')}</text>`;
   return `<svg class="tour-art" viewBox="-150 -50 300 136" aria-hidden="true"><g transform="translate(-34 0)">${g}</g></svg>`;
 }
 const ART = { grid: artGrid() };

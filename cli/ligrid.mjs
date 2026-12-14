@@ -151,7 +151,7 @@ async function cmdProject() {
     // 附带打印件（如洞洞板挂架）：单独一个 STL，3MF 里按数量放齐
     for (const e of r.extras || []) {
       fs.writeFileSync(path.join(dir, safe(`${nm}_${e.name}_x${e.qty}`) + '.stl'), toSTL(e.positions, e.indices, e.name));
-      for (let q = 0; q < e.qty; q++) printObjs.push({ name: `${it.address} ${e.name} ${q + 1}`, short: it.address + e.name.replace(/^洞洞板/, ''), positions: e.positions, indices: e.indices, color: it.color });
+      for (let q = 0; q < e.qty; q++) printObjs.push({ name: `${it.address} ${e.name} ${q + 1}`, short: it.address + e.name.replace(/^(洞洞板|Pegboard )/, ''), positions: e.positions, indices: e.indices, color: it.color });
       console.log(`  ${''.padEnd(8)} + ${e.name} × ${e.qty}`);
     }
   }

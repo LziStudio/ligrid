@@ -2,33 +2,34 @@
 // 盖子颜色看它盖着的盒子里装的是什么：分格标签 + 登记的物料里最多的那一类（电阻一盒就是电阻色）。
 // 纯函数，浏览器和 Node 共用。
 import { PALETTE, officialColor } from './constants.js';
+import { L } from './i18n.js';
 import { colorDE } from './export.js';
 import { inventory, guessCat, boxTitle } from './materials.js';
 
 // cats 的键和 materials.js 的 CATS 一致；tape = 编带架的盖子；lid = 认不出种类时的盖子
 export const THEMES = [
   {
-    id: 'classic', name: '经典', note: '象牙白盒身，哑光马卡龙盖',
+    id: 'classic', name: L('经典', 'Classic'), note: L('象牙白盒身，哑光马卡龙盖', 'Ivory White bins, matte pastel lids'),
     plate: '#545454', body: '#FFFFFF', lid: '#A3D8E1', tape: '#61C680',
     cats: { R: '#F7D959', C: '#A3D8E1', L: '#C2E189', LED: '#E8AFCF', D: '#DE4343', Q: '#AE96D4', U: '#9B9EA0', Y: '#F99963', F: '#B15533', J: '#56B7E6', SW: '#61C680', X: '#CBC6B8' },
   },
   {
-    id: 'bambu', name: '拓竹', note: '基础款亮色，拓竹绿点题',
+    id: 'bambu', name: L('拓竹', 'Bambu'), note: L('基础款亮色，拓竹绿点题', 'Bright Basic colours, Bambu Green accents'),
     plate: '#000000', body: '#FFFFFF', lid: '#00AE42', tape: '#00AE42',
     cats: { R: '#FEC600', C: '#0086D6', L: '#BECF00', LED: '#F55A74', D: '#C12E1F', Q: '#5E43B7', U: '#8E9089', Y: '#FF6A13', F: '#9D432C', J: '#0056B8', SW: '#00AE42', X: '#A6A9AA' },
   },
   {
-    id: 'morandi', name: '莫兰迪', note: '沙漠黄盒身，低饱和大地色盖',
+    id: 'morandi', name: L('莫兰迪', 'Morandi'), note: L('沙漠黄盒身，低饱和大地色盖', 'Desert Tan bins, muted earth-tone lids'),
     plate: '#7D6556', body: '#E8DBB7', lid: '#D3B7A7', tape: '#68724D',
     cats: { R: '#AE835B', C: '#5B6579', L: '#68724D', LED: '#D3B7A7', D: '#B15533', Q: '#AE96D4', U: '#9B9EA0', Y: '#F99963', F: '#BB3D43', J: '#757575', SW: '#C2E189', X: '#CBC6B8' },
   },
   {
-    id: 'night', name: '夜幕', note: '深灰盒身配炭黑底板，盖子用亮色',
+    id: 'night', name: L('夜幕', 'Night'), note: L('深灰盒身配炭黑底板，盖子用亮色', 'Dark Gray bins on a Charcoal baseplate, bright lids'),
     plate: '#000000', body: '#545454', lid: '#56B7E6', tape: '#61C680',
     cats: { R: '#F7D959', C: '#56B7E6', L: '#C2E189', LED: '#E8AFCF', D: '#DE4343', Q: '#AE96D4', U: '#D1D3D5', Y: '#F99963', F: '#B15533', J: '#0078BF', SW: '#61C680', X: '#CBC6B8' },
   },
   {
-    id: 'mono', name: '黑白灰', note: '只用三种料，换料最少',
+    id: 'mono', name: L('黑白灰', 'Mono'), note: L('只用三种料，换料最少', 'Only three filaments, fewest swaps'),
     plate: '#000000', body: '#FFFFFF', lid: '#757575', tape: '#757575',
     cats: {},
   },
@@ -65,7 +66,7 @@ export function themeColor(theme, it, laid, inv = null) {
 // 整套换主题：改 items[].color，返回改了几个。items 是项目里的原始零件（会被修改），laid 是同一套的布局
 export function applyTheme(items, laid, materials, theme) {
   const t = typeof theme === 'string' ? themeOf(theme) : theme;
-  if (!t) throw new Error(`没有这个配色主题：${theme}（可选 ${THEMES.map((x) => x.id).join(' / ')}）`);
+  if (!t) throw new Error(L(`没有这个配色主题：${theme}（可选 ${THEMES.map((x) => x.id).join(' / ')}）`, `No such colour theme: ${theme} (choose ${THEMES.map((x) => x.id).join(' / ')})`));
   const inv = inventory(materials || [], laid);
   let n = 0;
   for (const it of items) {

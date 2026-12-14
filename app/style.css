@@ -414,9 +414,9 @@ input:focus-visible, textarea:focus-visible { outline: 0; }
 .plate-svg .lidmark { fill: rgba(0, 0, 0, .3); }
 .plate-svg text { font-family: var(--mono); font-weight: 600; text-anchor: middle; dominant-baseline: central; pointer-events: none; letter-spacing: -.02em; }
 .plate-meta { display: grid; gap: 6px; min-width: 0; }
-.plate-h { display: flex; align-items: baseline; gap: 6px; }
-.plate-h b { font-weight: 600; font-size: 12px; }
-.plate-h span { color: var(--text-3); font: 11px var(--mono); }
+.plate-h { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; }
+.plate-h b { font-weight: 600; font-size: 12px; white-space: nowrap; }
+.plate-h span { color: var(--text-3); font: 11px var(--mono); white-space: nowrap; }
 .slots { display: flex; flex-wrap: wrap; gap: 4px; }
 .slot { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px 0 3px; border-radius: 10px; background: var(--field); font-size: 11px; white-space: nowrap; }
 .slot em { font-style: normal; color: var(--text-3); }

@@ -2,24 +2,28 @@
 import { SYS } from '../constants.js';
 import { binShell, binDims, pocket, frontCode, finish } from './_bin.js';
 import { fitText } from '../font.js';
+import { L, plural } from '../i18n.js';
 
 export const CU = {
   type: 'CU',
-  name: '定制盒',
-  en: 'Custom',
-  desc: '实心盒体上按物体形状挖槽：矩形、圆形、长圆槽、指槽。适合工具、模块、特定器件。',
+  name: L('定制盒', 'Custom bin'),
+  en: 'Custom bin',
+  desc: L('实心盒体上按物体形状挖槽：矩形、圆形、长圆槽、指槽。适合工具、模块、特定器件。',
+    'A solid bin with pockets cut to the shape of your items: rectangles, circles, slots and finger scoops. For tools, modules and specific parts.'),
   params: [
-    { key: 'gx', label: '宽', short: 'W', unit: '格', type: 'int', min: 1, max: 8, def: 2, group: '尺寸' },
-    { key: 'gy', label: '深', short: 'D', unit: '格', type: 'int', min: 1, max: 8, def: 1, group: '尺寸' },
-    { key: 'gz', label: '高', short: 'H', unit: '层', type: 'int', min: 2, max: 20, def: 3, group: '尺寸' },
-    { key: 'pockets', label: '凹槽', type: 'pockets', def: [
+    { key: 'gx', label: L('宽', 'Width'), short: 'W', unit: L('格', 'units'), type: 'int', min: 1, max: 8, def: 2, group: L('尺寸', 'Size') },
+    { key: 'gy', label: L('深', 'Depth'), short: 'D', unit: L('格', 'units'), type: 'int', min: 1, max: 8, def: 1, group: L('尺寸', 'Size') },
+    { key: 'gz', label: L('高', 'Height'), short: 'H', unit: L('层', 'layers'), type: 'int', min: 2, max: 20, def: 3, group: L('尺寸', 'Size') },
+    { key: 'pockets', label: L('凹槽', 'Pockets'), type: 'pockets', def: [
       { shape: 'rect', x: -18, y: 0, w: 30, d: 22, depth: 10, r: 2, label: '' },
       { shape: 'circle', x: 22, y: 0, w: 20, depth: 8 },
-    ], group: '凹槽', hint: 'x/y 为凹槽中心相对盒中心的偏移（mm），右、后为正' },
-    { key: 'sideCode', label: '正面刻字', type: 'bool', def: true, group: '标签' },
-    { key: 'front', label: '正面内容', type: 'select', options: [['auto', '自动'], ['addr', '位置码 + 内容'], ['code', '栗格码']], def: 'auto', group: '标签', when: (p) => p.sideCode, hint: '自动：底板开了「整套叠放」就刻位置码和盖面标题（如 B·A1 R 0402，叠起来从正面认），否则刻栗格码' },
-    { key: 'lip', label: '堆叠唇', type: 'bool', def: true, group: '结构' },
-    { key: 'magnets', label: '底部磁铁', type: 'bool', def: false, group: '结构' },
+    ], group: L('凹槽', 'Pockets'), hint: L('x/y 为凹槽中心相对盒中心的偏移（mm），右、后为正', 'x/y = offset of the pocket centre from the bin centre (mm); right and back are positive') },
+    { key: 'sideCode', label: L('正面刻字', 'Engrave front'), type: 'bool', def: true, group: L('标签', 'Labels') },
+    { key: 'front', label: L('正面内容', 'Front text'), type: 'select', options: [['auto', L('自动', 'Auto')], ['addr', L('位置码 + 内容', 'Position')], ['code', L('栗格码', 'LiGrid code')]], def: 'auto', group: L('标签', 'Labels'), when: (p) => p.sideCode,
+      hint: L('自动：底板开了「整套叠放」就刻位置码和盖面标题（如 B·A1 R 0402，叠起来从正面认），否则刻栗格码',
+        'Auto: if the baseplate has "Stack sets" on, engrave the position code and lid title (e.g. B·A1 R 0402, readable from the front when stacked); otherwise the LiGrid code') },
+    { key: 'lip', label: L('堆叠唇', 'Stacking lip'), type: 'bool', def: true, group: L('结构', 'Structure') },
+    { key: 'magnets', label: L('底部磁铁', 'Magnets'), type: 'bool', def: false, group: L('结构', 'Structure') },
   ],
   flags: { M: ['magnets', true], N: ['lip', false] },
 
@@ -64,9 +68,13 @@ export const CU = {
     for (const [i, k] of (p.pockets || []).entries()) {
       const hw = (k.shape === 'circle' || k.shape === 'finger' ? +k.w : +k.w) / 2;
       const hd = (k.shape === 'circle' || k.shape === 'finger' ? +k.w : +k.d) / 2;
-      if (Math.abs(+k.x) + hw > W / 2 - 1.2 || Math.abs(+k.y) + hd > D / 2 - 1.2) warnings.push(`凹槽 ${i + 1} 超出盒内壁`);
-      if (+k.depth > zRim - SYS.baseH + 1) warnings.push(`凹槽 ${i + 1} 太深，已限制到 ${(zRim - SYS.baseH + 1).toFixed(1)}mm`);
+      if (Math.abs(+k.x) + hw > W / 2 - 1.2 || Math.abs(+k.y) + hd > D / 2 - 1.2) warnings.push(L(`凹槽 ${i + 1} 超出盒内壁`, `Pocket ${i + 1} goes past the inner wall`));
+      if (+k.depth > zRim - SYS.baseH + 1) {
+        const max = (zRim - SYS.baseH + 1).toFixed(1);
+        warnings.push(L(`凹槽 ${i + 1} 太深，已限制到 ${max}mm`, `Pocket ${i + 1} is too deep; limited to ${max} mm`));
+      }
     }
-    return { size: [W, D, zTop], lines: [`${(p.pockets || []).length} 个凹槽 · 可挖深度 ≤ ${(zRim - SYS.baseH + 1).toFixed(1)} mm`], warnings };
+    const n = (p.pockets || []).length, maxDepth = (zRim - SYS.baseH + 1).toFixed(1);
+    return { size: [W, D, zTop], lines: [L(`${n} 个凹槽 · 可挖深度 ≤ ${maxDepth} mm`, `${plural(n, 'pocket')} · max depth ${maxDepth} mm`)], warnings };
   },
 };

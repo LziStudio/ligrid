@@ -2,6 +2,7 @@
 // 同时缓存所有收纳文件，给物料页「全部收纳」、物料表跨文件查找用。当前打开的那套直接读界面里的实时状态。
 import { layout } from '/src/core/scene.js';
 import { inventory, shelfSummary, normMaterial, locOf, catOf } from '/src/core/materials.js';
+import { L, plural } from '/src/core/i18n.js';
 
 const svg = (d) => `<svg class="i" viewBox="0 0 16 16">${d}</svg>`;
 const CHEV = svg('<path d="M6 4.5 9.5 8 6 11.5"/>');
@@ -59,7 +60,7 @@ export function createShelf(ctx) {
       const s = f.sum;
       const cur = f.name === S.name;
       const bar = s.cats.length ? `<span class="sf-bar">${s.cats.map((c) => `<i style="--c:${catOf(c.key).color};flex-grow:${c.kinds}"></i>`).join('')}</span>` : '<span class="sf-bar empty"></span>';
-      const tip = `projects/${f.name}.json\n${s.boxes} 个盒子 · ${s.kinds} 种物料${s.registered ? `（${s.registered} 种记了数量）` : ''}`;
+      const tip = `projects/${f.name}.json\n${L(`${s.boxes} 个盒子 · ${s.kinds} 种物料${s.registered ? `（${s.registered} 种记了数量）` : ''}`, `${plural(s.boxes, 'bin')} · ${plural(s.kinds, 'part type')}${s.registered ? ` (${s.registered} with quantities)` : ''}`)}`;
       return `<button class="sf${cur ? ' on' : ''}" data-sf="${esc(f.name)}" title="${esc(tip)}">
         <span class="sf-ico">${esc(s.letter)}</span>
         <span class="sf-txt"><span class="sf-n">${esc(f.title)}</span>${bar}</span>
@@ -67,8 +68,8 @@ export function createShelf(ctx) {
       </button>`;
     }).join('');
     el.innerHTML = `<div class="shelf-h">
-        <button class="shelf-t${collapsed ? '' : ' open'}" data-sh="toggle" title="${collapsed ? '展开' : '收起'}">${CHEV}<b>收纳</b><span>${all().length}</span></button>
-        <button class="ibtn" data-sh="new" title="新建收纳">${PLUS}</button>
+        <button class="shelf-t${collapsed ? '' : ' open'}" data-sh="toggle" title="${collapsed ? L('展开', 'Expand') : L('收起', 'Collapse')}">${CHEV}<b>${L('收纳', 'Storage sets')}</b><span>${all().length}</span></button>
+        <button class="ibtn" data-sh="new" title="${L('新建收纳', 'New storage set')}">${PLUS}</button>
       </div>
       <div class="shelf-list${collapsed ? ' hidden' : ''}">${rows}</div>`;
     // 换了收纳：把它滚进可见范围（只在切换时滚，不打断手动滚动）

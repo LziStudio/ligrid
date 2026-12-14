@@ -6,6 +6,7 @@ import { fitSize, textPolys } from '../font.js';
 import { socketCutter } from './bp.js';
 import { BX } from './bx.js';
 import { HG, hingeFrame, hingeSegs, cylX } from './_hinge.js';
+import { L } from '../i18n.js';
 
 const CLR = 0.25; // 塞子与唇的单边间隙
 
@@ -14,16 +15,19 @@ const CLR = 0.25; // 塞子与唇的单边间隙
 // 字高不到 warnH 在 check 里提醒写短一点；不到 floorH 就不刻了（刻出来也是一团）。
 export const LID_TEXT = { stroke: 0.9, gap: 0.5, depth: 0.8, warnH: 3, floorH: 2.6, line: 0.7, lineDepth: 0.6 };
 const T_ = LID_TEXT;
-const shortLabel = (s) => `「${String(s).replace(/\n/g, '|')}」`;
-const advice = (s) => (/[|\n\s]/.test(String(s).trim()) ? '写短一点' : '写短一点，或用 | 分两行');
+const shortLabel = (s) => L(`「${String(s).replace(/\n/g, '|')}」`, ` "${String(s).replace(/\n/g, '|')}" `);
+const advice = (s) => (/[|\n\s]/.test(String(s).trim()) ? L('写短一点', 'shorten it') : L('写短一点，或用 | 分两行', 'shorten it or split it with |'));
 // 排一段字，顺手记下字太小 / 放不下
 function placeText(issues, what, text, boxW, boxH, o) {
   const fit = boxW > 1 && boxH > 1 ? fitSize(text, boxW, boxH, { minHeight: T_.warnH, minStroke: T_.stroke, gap: T_.gap, ...o }) : null;
   if (!fit || fit.h < T_.floorH) {
-    issues.push(`${what}${shortLabel(text)}放不下，没刻上去，${advice(text)}`);
+    issues.push(L(`${what}${shortLabel(text)}放不下，没刻上去，${advice(text)}`, `${what}${shortLabel(text)}doesn't fit and was not engraved: ${advice(text)}`));
     return null;
   }
-  if (fit.h < T_.warnH - 0.05) issues.push(`${what}${shortLabel(text)}只能刻 ${fit.h.toFixed(1)} mm 高，打出来可能看不清，${advice(text)}`);
+  if (fit.h < T_.warnH - 0.05) {
+    const h = fit.h.toFixed(1);
+    issues.push(L(`${what}${shortLabel(text)}只能刻 ${h} mm 高，打出来可能看不清，${advice(text)}`, `${what}${shortLabel(text)}is only ${h} mm tall and may be hard to read: ${advice(text)}`));
+  }
   const tp = textPolys(fit.t, { height: fit.h, stroke: fit.stroke, gap: T_.gap, align: o.align || 'center' });
   return tp.polys.length ? tp : null;
 }
@@ -34,7 +38,7 @@ function flatText(p) {
   const text = String(p.text || '').trim();
   if (p.style === 'stack' || !text) return { tp: null, issues };
   const { W, D } = binDims(p.gx, p.gy, 1, true);
-  const tp = placeText(issues, '刻字', text, W - 12, D - 12, { maxHeight: 8, strokeRatio: 0.13 });
+  const tp = placeText(issues, L('刻字', 'Text'), text, W - 12, D - 12, { maxHeight: 8, strokeRatio: 0.13 });
   return { tp, issues };
 }
 
@@ -56,7 +60,7 @@ function hingeText(p) {
     let yStart = inner.y0;
     if (title && labels.length) {
       const sh = 7;
-      const tp = placeText(issues, '标题', title, W - 12, sh - 1.4, { maxHeight: 4.2, align: 'left' });
+      const tp = placeText(issues, L('标题', 'Title'), title, W - 12, sh - 1.4, { maxHeight: 4.2, align: 'left' });
       if (tp) marks.push({ tp, x: -W / 2 + 5.2, y: -D / 2 + 1.5 + sh / 2 });
       yStart = -D / 2 + 1.5 + sh;
       lines.push([inner.x0 + 1.2, yStart - lw / 2, inner.x1 - 1.2, yStart + lw / 2]);
@@ -86,15 +90,15 @@ function hingeText(p) {
     const sizes = boxes.map((b) => (b.w > 2 && b.d > 2 ? fitSize(b.label, b.w, b.d, opt)?.h || 0 : 0));
     const hU = Math.min(opt.maxHeight, ...sizes.filter((h) => h >= T_.warnH - 0.05));
     boxes.forEach((b) => {
-      const what = `第 ${b.i + 1} 格标签`;
-      if (b.w <= 2 || b.d <= 2) return void issues.push(`${what}${shortLabel(b.label)}所在的格子被标题条 / 合页挡住了，没刻`);
+      const what = L(`第 ${b.i + 1} 格标签`, `Compartment ${b.i + 1} label`);
+      if (b.w <= 2 || b.d <= 2) return void issues.push(L(`${what}${shortLabel(b.label)}所在的格子被标题条 / 合页挡住了，没刻`, `${what}${shortLabel(b.label)}was not engraved: the title strip / hinge covers its compartment`));
       const tp = placeText(issues, what, b.label, b.w, b.d, { ...opt, maxHeight: hU });
       if (tp) marks.push({ tp, x: b.x, y: b.y });
     });
   }
   if (!labels.length && title) {
     const y1 = f.yB - 3, y0 = -D / 2 + 5;
-    const tp = placeText(issues, '刻字', title, W - 12, y1 - y0, { maxHeight: 8, strokeRatio: 0.13 });
+    const tp = placeText(issues, L('刻字', 'Text'), title, W - 12, y1 - y0, { maxHeight: 8, strokeRatio: 0.13 });
     if (tp) marks.push({ tp, x: 0, y: (y0 + y1) / 2 });
   }
   return { marks, lines, issues };
@@ -102,17 +106,21 @@ function hingeText(p) {
 
 export const LD = {
   type: 'LD',
-  name: '盖子',
+  name: L('盖子', 'Lid'),
   en: 'Lid',
-  desc: '塞进堆叠唇的盖子。平顶款可刻内容；叠放款顶面是一块小底板，上面还能再放盒子；翻盖款配合页盒 BX.H，掀开不离身。',
+  desc: L('塞进堆叠唇的盖子。平顶款可刻内容；叠放款顶面是一块小底板，上面还能再放盒子；翻盖款配合页盒 BX.H，掀开不离身。',
+    'A lid that plugs into the stacking lip. The flat lid can be engraved; the stacking lid has a small baseplate on top for more bins; the hinged lid fits a BX.H bin and stays attached when open.'),
   params: [
-    { key: 'gx', label: '宽', short: 'W', unit: '格', type: 'int', min: 1, max: 8, def: 2, group: '尺寸' },
-    { key: 'gy', label: '深', short: 'D', unit: '格', type: 'int', min: 1, max: 8, def: 1, group: '尺寸' },
-    { key: 'style', label: '顶面', type: 'select', options: [['flat', '平顶'], ['stack', '叠放'], ['hinge', '翻盖']], def: 'flat', group: '样式' },
-    { key: 'thick', label: '顶厚', short: 'T', unit: 'mm', type: 'float', min: 1.2, max: 4, step: 0.1, def: 2, group: '样式', when: (p) => p.style === 'flat' },
-    { key: 'grip', label: '拉手', type: 'bool', def: true, group: '样式' },
-    { key: 'grid', label: '分格线', type: 'bool', def: true, group: '样式', when: (p) => p.style === 'hinge', hint: '盖面刻出盒内分格，标签按格对齐' },
-    { key: 'text', label: '顶面刻字', type: 'text', def: '', group: '样式', when: (p) => p.style !== 'stack', hint: '支持 A–Z 0–9 k n u p m Ω µ . - / + %，用 | 换行；翻盖有分格标签时作为前沿标题' },
+    { key: 'gx', label: L('宽', 'Width'), short: 'W', unit: L('格', 'units'), type: 'int', min: 1, max: 8, def: 2, group: L('尺寸', 'Size') },
+    { key: 'gy', label: L('深', 'Depth'), short: 'D', unit: L('格', 'units'), type: 'int', min: 1, max: 8, def: 1, group: L('尺寸', 'Size') },
+    { key: 'style', label: L('顶面', 'Top'), type: 'select', options: [['flat', L('平顶', 'Flat')], ['stack', L('叠放', 'Stacking')], ['hinge', L('翻盖', 'Hinged')]], def: 'flat', group: L('样式', 'Style') },
+    { key: 'thick', label: L('顶厚', 'Thickness'), short: 'T', unit: 'mm', type: 'float', min: 1.2, max: 4, step: 0.1, def: 2, group: L('样式', 'Style'), when: (p) => p.style === 'flat' },
+    { key: 'grip', label: L('拉手', 'Finger pull'), type: 'bool', def: true, group: L('样式', 'Style') },
+    { key: 'grid', label: L('分格线', 'Divider lines'), type: 'bool', def: true, group: L('样式', 'Style'), when: (p) => p.style === 'hinge',
+      hint: L('盖面刻出盒内分格，标签按格对齐', "Engrave the bin's compartments on the lid top, with each label in its compartment") },
+    { key: 'text', label: L('顶面刻字', 'Lid text'), type: 'text', def: '', group: L('样式', 'Style'), when: (p) => p.style !== 'stack',
+      hint: L('支持 A–Z 0–9 k n u p m Ω µ . - / + %，用 | 换行；翻盖有分格标签时作为前沿标题',
+        'A–Z 0–9 k n u p m Ω µ . - / + %, | for a new line. On a hinged lid with compartment labels, this is the title along the front edge') },
   ],
   flags: { S: ['style', 'stack'], H: ['style', 'hinge'] },
 
@@ -213,14 +221,20 @@ export const LD = {
     if (p.style === 'hinge') {
       return {
         size: [W, D, HG.T + (HG.R - HG.T) + HG.R],
-        lines: ['翻盖：掀开约 103° 靠住后挡墙，自己立得住', `销子：1.75 耗材剪 ${Math.round(W)} mm，从盒子侧面穿入`, '打印时顶面朝下（自动翻转），不用支撑'],
+        lines: [
+          L('翻盖：掀开约 103° 靠住后挡墙，自己立得住', 'Hinged: opens to about 103° against the back stop and stays up on its own'),
+          L(`销子：1.75 耗材剪 ${Math.round(W)} mm，从盒子侧面穿入`, `Pin: 1.75 mm filament cut to ${Math.round(W)} mm, pushed in from the side of the bin`),
+          L('打印时顶面朝下（自动翻转），不用支撑', 'Prints top down (flipped automatically), no supports'),
+        ],
         warnings: [],
       };
     }
     const h = p.style === 'stack' ? SYS.lipTop - 0.45 + 1.2 + SYS.plate.h : SYS.lipTop - 0.45 + p.thick;
     return {
       size: [W, D, h],
-      lines: [p.style === 'stack' ? '顶面为小底板，可继续叠放盒子' : '平顶，打印时顶面朝下（自动翻转）'],
+      lines: [p.style === 'stack'
+        ? L('顶面为小底板，可继续叠放盒子', 'The top is a small baseplate, so more bins can stack on it')
+        : L('平顶，打印时顶面朝下（自动翻转）', 'Flat top; prints top down (flipped automatically)')],
       warnings: flatText(p).issues,
     };
   },

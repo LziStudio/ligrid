@@ -1,5 +1,6 @@
 // 导出：二进制 STL / 3MF（零依赖，浏览器与 Node 通用）
-import { PALETTE } from './constants.js';
+import { colorName } from './constants.js';
+import { L } from './i18n.js';
 
 export function toSTL(positions, indices, name = 'ligrid') {
   const nt = indices.length / 3;
@@ -30,11 +31,11 @@ export function toSTL(positions, indices, name = 'ligrid') {
 export function to3MF(objects, meta = {}) {
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const colors = [...new Set(objects.map((o) => (o.color || '#FFFFFF').toUpperCase()))];
-  let xml = `<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="zh-CN" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">\n`;
-  xml += ` <metadata name="Title">${esc(meta.title || '栗格 LiGrid')}</metadata>\n <metadata name="Application">LiGrid 栗格参数化收纳</metadata>\n`;
+  let xml = `<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="${L('zh-CN', 'en-US')}" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">\n`;
+  xml += ` <metadata name="Title">${esc(meta.title || L('栗格 LiGrid', 'LiGrid'))}</metadata>\n <metadata name="Application">${L('LiGrid 栗格参数化收纳', 'LiGrid parametric storage')}</metadata>\n`;
   xml += ` <resources>\n  <basematerials id="1">\n`;
   for (const c of colors) {
-    const nm = PALETTE.find((q) => q.hex.toUpperCase() === c)?.name || c;
+    const nm = colorName(c);
     xml += `   <base name="${esc(nm)}" displaycolor="${c}FF" />\n`;
   }
   xml += `  </basematerials>\n`;
@@ -106,7 +107,7 @@ export function toBambu3MF(objects, meta = {}) {
     const label = meta.plateNames?.[p] || '';
     plates.push(`  <plate>\n    <metadata key="plater_id" value="${p + 1}"/>\n    <metadata key="plater_name" value="${esc(label)}"/>\n    <metadata key="locked" value="false"/>\n${inst.join('\n')}\n  </plate>`);
   }
-  const main = `${HEAD}<model unit="millimeter" xml:lang="en-US" ${NS}>\n <metadata name="Application">BambuStudio-${meta.app || '01.09.00.00'}</metadata>\n <metadata name="BambuStudio:3mfVersion">1</metadata>\n <metadata name="Title">${esc(meta.title || '栗格 LiGrid')}</metadata>\n <metadata name="Designer">LiGrid 栗格</metadata>\n <metadata name="CreationDate">${day}</metadata>\n <metadata name="ModificationDate">${day}</metadata>\n <resources>\n${comps.join('\n')}\n </resources>\n <build p:UUID="2c7c17d8-22b5-4d84-8835-1976022ea369">\n${items.join('\n')}\n </build>\n</model>\n`;
+  const main = `${HEAD}<model unit="millimeter" xml:lang="en-US" ${NS}>\n <metadata name="Application">BambuStudio-${meta.app || '01.09.00.00'}</metadata>\n <metadata name="BambuStudio:3mfVersion">1</metadata>\n <metadata name="Title">${esc(meta.title || L('栗格 LiGrid', 'LiGrid'))}</metadata>\n <metadata name="Designer">${L('LiGrid 栗格', 'LiGrid')}</metadata>\n <metadata name="CreationDate">${day}</metadata>\n <metadata name="ModificationDate">${day}</metadata>\n <resources>\n${comps.join('\n')}\n </resources>\n <build p:UUID="2c7c17d8-22b5-4d84-8835-1976022ea369">\n${items.join('\n')}\n </build>\n</model>\n`;
   const ct = `${HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">\n <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>\n <Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>\n <Default Extension="png" ContentType="image/png"/>\n <Default Extension="gcode" ContentType="text/x.gcode"/>\n</Types>\n`;
   const relsTop = `${HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n <Relationship Target="/3D/3dmodel.model" Id="rel-1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>\n</Relationships>\n`;
   const relsModel = `${HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n${rels.join('\n')}\n</Relationships>\n`;

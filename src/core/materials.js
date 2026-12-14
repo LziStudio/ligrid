@@ -5,21 +5,22 @@
 // 标签即物料：分格写了标签、还没登记的格子也算一种物料（slot: true，数量未知），见 inventory()。
 // 纯函数，浏览器和 Node 共用。
 import { MODULES } from './index.js';
+import { L } from './i18n.js';
 
 // 种类：用电路图位号字母做键，电子人一眼就懂；颜色 = 「经典」配色主题的盖子色（拓竹官方 PLA，见 themes.js）
 export const CATS = [
-  { key: 'R', name: '电阻', color: '#F7D959' },
-  { key: 'C', name: '电容', color: '#A3D8E1' },
-  { key: 'L', name: '电感', color: '#C2E189' },
+  { key: 'R', name: L('电阻', 'Resistor'), color: '#F7D959' },
+  { key: 'C', name: L('电容', 'Capacitor'), color: '#A3D8E1' },
+  { key: 'L', name: L('电感', 'Inductor'), color: '#C2E189' },
   { key: 'LED', name: 'LED', color: '#E8AFCF' },
-  { key: 'D', name: '二极管', color: '#DE4343' },
-  { key: 'Q', name: '晶体管', color: '#AE96D4' },
-  { key: 'U', name: '芯片', color: '#9B9EA0' },
-  { key: 'Y', name: '晶振', color: '#F99963' },
-  { key: 'F', name: '保险丝', color: '#B15533' },
-  { key: 'J', name: '连接器', color: '#56B7E6' },
-  { key: 'SW', name: '开关', color: '#61C680' },
-  { key: 'X', name: '其他', color: '#CBC6B8' },
+  { key: 'D', name: L('二极管', 'Diode'), color: '#DE4343' },
+  { key: 'Q', name: L('晶体管', 'Transistor'), color: '#AE96D4' },
+  { key: 'U', name: L('芯片', 'IC'), color: '#9B9EA0' },
+  { key: 'Y', name: L('晶振', 'Crystal'), color: '#F99963' },
+  { key: 'F', name: L('保险丝', 'Fuse'), color: '#B15533' },
+  { key: 'J', name: L('连接器', 'Connector'), color: '#56B7E6' },
+  { key: 'SW', name: L('开关', 'Switch'), color: '#61C680' },
+  { key: 'X', name: L('其他', 'Other'), color: '#CBC6B8' },
 ];
 export const catOf = (k) => CATS.find((c) => c.key === k) || CATS[CATS.length - 1];
 
@@ -123,7 +124,7 @@ export function parseLcscOrder(sheets) {
     const total = items.reduce((s, m) => s + m.qty * m.price, 0);
     return { source: 'lcsc', order, date, total: +total.toFixed(2), items };
   }
-  throw new Error('没找到「商品明细」表头：请用立创商城「订单详情」导出的 .xls');
+  throw new Error(L('没找到「商品明细」表头：请用立创商城「订单详情」导出的 .xls', 'No item list header found: use the .xls exported from an LCSC order details page'));
 }
 
 // 合并：同一立创编号累加数量、并入项目和订单；返回新数组和统计
@@ -236,7 +237,10 @@ export const projectsOf = (list) => [...new Set(list.flatMap((m) => m.projects |
 // 导出表格（带 BOM 头，Excel 直接打开不乱码）
 export function materialsCSV(list, laid = []) {
   const q = (v) => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
-  const head = ['位置', '种类', '值', '封装', '型号', '品牌', '描述', '数量', '单价', '金额', '项目', '立创编号', '订单'];
+  const head = L(
+    ['位置', '种类', '值', '封装', '型号', '品牌', '描述', '数量', '单价', '金额', '项目', '立创编号', '订单'],
+    ['Position', 'Category', 'Value', 'Package', 'Part number', 'Brand', 'Description', 'Qty', 'Unit price', 'Amount', 'Projects', 'LCSC part #', 'Orders'],
+  );
   const rows = list.map((m) => [m._loc ?? locOf(m, laid), catOf(m.cat).name, m.value, m.pkg, m.mpn, m.brand, m.desc, m.slot ? '' : m.qty, m.price, m.price ? ((+m.qty || 0) * (+m.price || 0)).toFixed(2) : '', (m.projects || []).join(' / '), m.slot ? '' : m.id, (m.orders || []).join(' ')]);
   return '﻿' + [head, ...rows].map((r) => r.map(q).join(',')).join('\r\n') + '\r\n';
 }
@@ -261,12 +265,12 @@ export function materialWarnings(materials = [], laid = []) {
   for (const m of materials) {
     if (!m.in) continue;
     const it = laid.find((i) => i.id === m.in);
-    const tag = `${m.value || m.id}（${m.id}）`;
-    if (!it) { out.push({ id: m.id, msg: `物料 ${tag} 指向不存在的零件 ${m.in}` }); continue; }
+    const tag = L(`${m.value || m.id}（${m.id}）`, `${m.value || m.id} (${m.id})`);
+    if (!it) { out.push({ id: m.id, msg: L(`物料 ${tag} 指向不存在的零件 ${m.in}`, `Part ${tag} is assigned to ${m.in}, which doesn't exist`) }); continue; }
     const n = cellsOf(it).length;
-    if (n && (m.cell || 1) > n) { out.push({ id: m.id, msg: `物料 ${tag} 在 ${it.address} 的第 ${m.cell} 格，但它只有 ${n} 格` }); continue; }
+    if (n && (m.cell || 1) > n) { out.push({ id: m.id, msg: L(`物料 ${tag} 在 ${it.address} 的第 ${m.cell} 格，但它只有 ${n} 格`, `Part ${tag} is in compartment ${m.cell} of ${it.address}, which has only ${n}`) }); continue; }
     const k = `${m.in}#${m.cell || 1}`;
-    if (seen.has(k)) out.push({ id: m.id, msg: `${locOf(m, laid)} 同时放了 ${seen.get(k)} 和 ${tag}` });
+    if (seen.has(k)) out.push({ id: m.id, msg: L(`${locOf(m, laid)} 同时放了 ${seen.get(k)} 和 ${tag}`, `${locOf(m, laid)} holds both ${seen.get(k)} and ${tag}`) });
     else seen.set(k, tag);
   }
   return out;
@@ -294,10 +298,19 @@ export function splitLabel(label) {
 export const pkgOf = (title) => (String(title || '').match(PKG_IN)?.[1] || '').toUpperCase();
 
 // 从标签值 + 盒子标题猜种类：值本身很明确的先认（100n 一定是电容），再看盒子叫什么，最后才用 4k7 这种可能撞车的写法
+// 英文盒名也认（Resistors 0402、Caps、MOSFETs…）。英文词从词首匹配，免得 labelled / coupled 被当成 LED、most 被当成 MOS
 const TITLE_CATS = [
-  ['LED', /LED|灯/i], ['R', /电阻|排阻|(?:^|\s)R(?:\s|$)/i], ['C', /电容|(?:^|\s)C(?:\s|$)/i], ['L', /电感|磁珠/],
-  ['D', /二极管|DIODE|稳压管/i], ['Q', /三极管|晶体管|MOS|BJT/i], ['Y', /晶振|XTAL|晶体/i], ['F', /保险丝|FUSE/i],
-  ['J', /接插件|连接器|排针|排母|端子|座子|(?:^|\s)J(?:\s|$)/i], ['SW', /开关|按键|(?:^|\s)SW(?:\s|$)/i], ['U', /芯片|(?:^|\s)IC(?:\s|$)|单片机|MCU/i],
+  ['LED', /LED|(?<![A-Za-z])[Ll]eds?\b|灯/],
+  ['R', /电阻|排阻|(?:^|\s)R(?:\s|$)|\bresistor|\bres\b/i],
+  ['C', /电容|(?:^|\s)C(?:\s|$)|\bcapacitor|\bcaps?\b|\bMLCC/i],
+  ['L', /电感|磁珠|\binductor|\bferrite|\bchokes?\b/i],
+  ['D', /二极管|DIODE|稳压管|\bzener|\bschottky|\brectifier|\bTVS\b/i],
+  ['Q', /三极管|晶体管|(?<![a-z])[NP]?MOS(?:FETs?)?(?![a-z])|BJT|\btransistor|\bFETs?\b/i],
+  ['Y', /晶振|XTAL|晶体|\bcrystal|\boscillator|\bresonator/i],
+  ['F', /保险丝|FUSE|\bP?PTC\b/i],
+  ['J', /接插件|连接器|排针|排母|端子|座子|(?:^|\s)J(?:\s|$)|\bconnector|\bheaders?\b|\bUSB|\bJST|\bterminal|\bsockets?\b/i],
+  ['SW', /开关|按键|(?:^|\s)SW(?:\s|$)|\bswitch|\bbuttons?\b|\btactile/i],
+  ['U', /芯片|(?:^|\s)ICs?(?:\s|$)|单片机|MCU|\bmicrocontroller|\bLDO\b|\bop-?amps?\b|\bregulator/i],
 ];
 export function guessCat(value, title = '', kind = '') {
   const v = String(value || '').trim();
@@ -314,7 +327,7 @@ export function guessCat(value, title = '', kind = '') {
   if (/^(S?S?8050|S?S?8550|90\d\d|AO\d+|3400|3401|2302|2N\d+|BSS\d+|MMBT\w*|SI2\d+)$/i.test(v)) return 'Q';
   if (/^\d+(\.\d+)?(M|K)HZ$/i.test(v)) return 'Y';
   const hits = TITLE_CATS.filter(([, re]) => re.test(title)).map(([k]) => k);
-  const both = /阻容|(?:^|\s)RC(?:\s|$)/i.test(title);
+  const both = /阻容|(?:^|\s)R\/?C(?:\s|$)|\bpassives?\b/i.test(title);
   if (hits.length === 1 && !both) return hits[0];
   if (/^\d+(\.\d+)?[kKM]\d*$|^\d+(\.\d+)?R\d*$|^0R$/.test(v)) return 'R';
   if (hits.length) return hits[0];

@@ -31,14 +31,14 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
-    <img src="docs/images/hero.png" alt="LiGrid editor: an A1 mini SMD set with the A·C2 capacitor bin selected and its hinged lid open">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark-en.png">
+    <img src="docs/images/hero-en.png" alt="LiGrid editor: an A1 mini SMD set with the A·C2 capacitor bin selected and its hinged lid open">
   </picture>
 </p>
 
 > **Status**: v0.4. All geometry passes the manifold and assembly-interference checks (`npm test`). The hinged lids and SKÅDIS brackets are still being validated with real prints. Photos and caliper readings in Issues are welcome.
 >
-> The app UI and the spec are in Chinese for now. The codes, the CLI and the file format are language-neutral, and your AI assistant replies in your language.
+> The app has an English and a Chinese UI: it follows your browser language, and the button next to the theme toggle switches it. The spec and the CLI output are in Chinese; the codes and the file format are language-neutral, and your AI assistant replies in your language.
 
 ## Start with one sentence
 
@@ -110,11 +110,11 @@ The code *is* the model: paste it into the app, type it in the CLI or say it to 
 <table>
   <tr>
     <td width="50%"><img src="docs/images/feat-mats.jpg" alt="An open capacitor bin with each compartment's value and quantity floating above it"><br><sub><b>Click a bin to open it</b> · every compartment shows what it holds and how many</sub></td>
-    <td width="50%"><img src="docs/images/dark-print.png" alt="Print tab, dark theme"><br><sub><b>Print tab</b> · preflight, plate thumbnails, AMS slots per plate, open in Bambu Studio</sub></td>
+    <td width="50%"><img src="docs/images/dark-print-en.png" alt="Print tab, dark theme"><br><sub><b>Print tab</b> · preflight, plate thumbnails, AMS slots per plate, open in Bambu Studio</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/skadis.png" alt="IKEA SKÅDIS shelf"><br><sub><b>SKÅDIS shelf</b> · the translucent board is a ghost; brackets export as separate print parts</sub></td>
-    <td width="50%"><img src="docs/images/wizard.png" alt="Baseplate wizard"><br><sub><b>Baseplate wizard</b> · pick where it goes and which printer, get a plate that prints in one go</sub></td>
+    <td width="50%"><img src="docs/images/skadis-en.png" alt="IKEA SKÅDIS shelf"><br><sub><b>SKÅDIS shelf</b> · the translucent board is a ghost; brackets export as separate print parts</sub></td>
+    <td width="50%"><img src="docs/images/wizard-en.png" alt="Baseplate wizard"><br><sub><b>Baseplate wizard</b> · pick where it goes and which printer, get a plate that prints in one go</sub></td>
   </tr>
 </table>
 

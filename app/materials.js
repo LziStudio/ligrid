@@ -2,6 +2,7 @@
 // 物料 = 登记过的（project.materials，有数量、型号…）+ 只写了标签的格子（inventory 推出来，slot: true）。
 // 只有标签的格子在卡片里填了数量 / 型号就登记成正式物料。放置、3D 点亮在 main.js（要动零件和视图），这里通过 ctx 调用。
 import { CATS, catOf, autoPlace, locOf, filterMaterials, materialStats, projectsOf, materialsCSV, normMaterial, inventory, registerSlot, isSlot } from '/src/core/materials.js';
+import { L, plural } from '/src/core/i18n.js';
 
 const yuan = (v) => `¥${(+v || 0).toFixed(2)}`;
 const amt = (m) => (+m.qty || 0) * (+m.price || 0);
@@ -20,6 +21,13 @@ const IC = {
 // 地址自然排序：B·A1-3 < B·A1-10 < B·B1
 const addrKey = (s) => String(s || '~').replace(/\d+/g, (d) => d.padStart(4, '0'));
 const splitTags = (v) => [...new Set(String(v || '').split(/[,，/]/).map((s) => s.trim()).filter(Boolean))];
+const joinTags = (a) => (a || []).join(L('，', ', '));
+const kinds = (n) => L(`${n} 种`, plural(n, 'type'));
+const pcs = (n) => L(`${n} 件`, `${n} pcs`);
+const NOT_PLACED = L('未放', 'Not placed');
+const SLOT_ONLY = L('只写了标签', 'Label only');
+const NONE_MATCH = L('没有符合条件的物料', 'No matching parts');
+const SEARCH_PH = L('搜值、型号、编号、位置', 'Search value, part number, position');
 
 export function createMaterials(ctx) {
   const { S, $, esc, toast, modal, closeModal, download, edit, reveal, startPick, clear, hover, openProject, shelf } = ctx;
@@ -43,23 +51,23 @@ export function createMaterials(ctx) {
   function patch(id, p) {
     let made = null;
     edit(() => {
-      const L = list();
-      const i = L.findIndex((m) => m.id === id);
-      if (i >= 0) { L[i] = normMaterial({ ...L[i], ...p }); return; }
+      const arr = list();
+      const i = arr.findIndex((m) => m.id === id);
+      if (i >= 0) { arr[i] = normMaterial({ ...arr[i], ...p }); return; }
       const s = inv().find((m) => m.id === id && isSlot(m));
       if (!s) return;
       made = registerSlot(s, p);
-      L.push(made);
+      arr.push(made);
       if (S.mat === id) S.mat = made.id;
     });
-    if (made) toast(`已登记 ${made.value || made.id} · ${locOf(made, S.laid)}`);
+    if (made) toast(L(`已登记 ${made.value || made.id} · ${locOf(made, S.laid)}`, `Recorded ${made.value || made.id} · ${locOf(made, S.laid)}`));
   }
   function remove(id) {
     const m = list().find((x) => x.id === id);
     if (!m) return;
     if (S.mat === id) clear();
     edit(() => { S.project.materials = list().filter((x) => x.id !== id); });
-    toast(`已删除 ${m.value || m.id}${m.in ? '（分格标签还在）' : ''}`, '撤销', () => ctx.undo());
+    toast(L(`已删除 ${m.value || m.id}${m.in ? '（分格标签还在）' : ''}`, `Deleted ${m.value || m.id}${m.in ? ' (compartment label kept)' : ''}`), L('撤销', 'Undo'), () => ctx.undo());
   }
   // 点一行：同一套里直接点亮；别的收纳先打开它
   async function go(id, file) {
@@ -79,8 +87,8 @@ export function createMaterials(ctx) {
   const pane = $('#paneMats');
   pane.innerHTML = `
     <div class="mat-top">
-      <label class="mat-search">${IC.search}<input id="matQ" placeholder="搜值、型号、编号、位置" spellcheck="false" autocomplete="off"><button class="ibtn mq-x hidden" data-m="q-clear" aria-label="清空">${IC.x}</button></label>
-      <button class="ibtn" data-m="table" title="物料表 · 统计">${IC.table}</button>
+      <label class="mat-search">${IC.search}<input id="matQ" placeholder="${SEARCH_PH}" spellcheck="false" autocomplete="off"><button class="ibtn mq-x hidden" data-m="q-clear" aria-label="${L('清空', 'Clear')}">${IC.x}</button></label>
+      <button class="ibtn" data-m="table" title="${L('物料表 · 统计', 'Parts table · stats')}">${IC.table}</button>
     </div>
     <div class="mat-body" id="matBody"></div>`;
   const body = $('#matBody');
@@ -89,7 +97,7 @@ export function createMaterials(ctx) {
     const real = all.filter((m) => !isSlot(m));
     const projs = projectsOf(real);
     const pc = (k, label, n) => `<button class="mpj${st.project === k ? ' on' : ''}" data-mp="${esc(k)}">${esc(label)}${n != null ? `<span>${n}</span>` : ''}</button>`;
-    const projRow = projs.length ? `<div class="mat-proj">${pc('', '全部项目')}${projs.map((p) => pc(p, p, real.filter((m) => (m.projects || []).includes(p)).length)).join('')}${(() => { const n = all.filter((m) => !(m.projects || []).length).length; return n ? pc('-', '未归项目', n) : ''; })()}</div>` : '';
+    const projRow = projs.length ? `<div class="mat-proj">${pc('', L('全部项目', 'All projects'))}${projs.map((p) => pc(p, p, real.filter((m) => (m.projects || []).includes(p)).length)).join('')}${(() => { const n = all.filter((m) => !(m.projects || []).length).length; return n ? pc('-', L('未归项目', 'No project'), n) : ''; })()}</div>` : '';
     const inProj = search(all, false);
     const cats = CATS.filter((c) => all.some((m) => m.cat === c.key));
     const catRow = cats.length > 1 ? `<div class="mat-cats">${cats.map((c) => {
@@ -105,8 +113,8 @@ export function createMaterials(ctx) {
     const other = m._file !== S.name;
     const loc = m._loc;
     const cls = `mrow${!other && S.mat === m.id ? ' sel' : ''}${!other && S.matPick === m.id ? ' picking' : ''}${slot ? ' slot' : ''}`;
-    const sub = [m.pkg, slot ? '只写了标签' : m.desc || m.mpn].filter(Boolean).join(' · ');
-    const badge = inBox ? (loc.includes('-') ? loc.split('-').pop() : '') : loc ? (other ? loc : loc.split('·')[1] || loc) : '未放';
+    const sub = [m.pkg, slot ? SLOT_ONLY : m.desc || m.mpn].filter(Boolean).join(' · ');
+    const badge = inBox ? (loc.includes('-') ? loc.split('-').pop() : '') : loc ? (other ? loc : loc.split('·')[1] || loc) : NOT_PLACED;
     return `<div class="${cls}" data-mid="${esc(m.id)}" data-mf="${esc(m._file)}" title="${esc([m.mpn, m.brand, m.desc, slot ? '' : m.id].filter(Boolean).join('\n'))}">
       <i class="mdot${slot ? ' hollow' : ''}" style="--c:${c.color}"></i>
       <div class="mm"><b>${esc(m.value || m.mpn || m.id)}</b><small>${esc(sub)}</small></div>
@@ -119,13 +127,13 @@ export function createMaterials(ctx) {
     const all = st.scope === 'all';
     if (st.group === 'project') {
       const keys = [...projectsOf(rows), ...(rows.some((m) => !(m.projects || []).length) ? ['-'] : [])];
-      return keys.map((k) => ({ key: k, title: k === '-' ? '未归项目' : k, rows: rows.filter((m) => (k === '-' ? !(m.projects || []).length : (m.projects || []).includes(k))) }));
+      return keys.map((k) => ({ key: k, title: k === '-' ? L('未归项目', 'No project') : k, rows: rows.filter((m) => (k === '-' ? !(m.projects || []).length : (m.projects || []).includes(k))) }));
     }
     if (st.group === 'cat') return CATS.map((c) => ({ key: c.key, title: c.name, color: c.color, rows: rows.filter((m) => m.cat === c.key) })).filter((g) => g.rows.length);
     // 按位置：一个盒子一组（全部收纳时前面带上收纳名）；没放的单独一组
     const out = [];
     const un = rows.filter((m) => !m._loc);
-    if (un.length) out.push({ key: '-', title: '还没放进分格', rows: un });
+    if (un.length) out.push({ key: '-', title: L('还没放进分格', 'Not in a compartment yet'), rows: un });
     const keyOf = (m) => `${m._file}\u0001${m.in}`;
     const boxes = new Map();
     for (const m of rows.filter((x) => x._loc)) (boxes.get(keyOf(m)) || boxes.set(keyOf(m), []).get(keyOf(m))).push(m);
@@ -145,17 +153,17 @@ export function createMaterials(ctx) {
 
   function render() {
     const mine = inv();
-    const tab = document.querySelector('.tabs[data-for="left"] [data-tab="mats"] span');
+    const tab = document.querySelector('.tabs[data-for="left"] [data-tab="mats"] .tab-n');
     if (tab) tab.textContent = mine.length || '';
     const all = scoped(st.scope);
     const others = shelf.files().filter((f) => f.name !== S.name && f.sum.kinds).length;
-    const scopeSeg = `<div class="seg sm mat-scope"><button class="${st.scope === 'file' ? 'on' : ''}" data-ms="file">这套收纳</button><button class="${st.scope === 'all' ? 'on' : ''}" data-ms="all">全部收纳<span>${shelf.files().length}</span></button></div>`;
+    const scopeSeg = `<div class="seg sm mat-scope"><button class="${st.scope === 'file' ? 'on' : ''}" data-ms="file">${L('这套收纳', 'This set')}</button><button class="${st.scope === 'all' ? 'on' : ''}" data-ms="all">${L('全部收纳', 'All sets')}<span>${shelf.files().length}</span></button></div>`;
     if (!all.length) {
       $('.mat-top', pane).classList.add('hidden');
       body.innerHTML = `${others ? `<div class="mat-filt">${scopeSeg}</div>` : ''}<div class="mat-empty">
         <div class="me-art">${IC.chip}</div>
-        <b>这套收纳还没有物料</b>
-        <p>给盒子的分格写上标签（10k、100n、SOT-23…），这里就按格列出来；点一条，在右侧填数量、型号、用在哪个项目。</p>
+        <b>${L('这套收纳还没有物料', 'No parts in this set yet')}</b>
+        <p>${L('给盒子的分格写上标签（10k、100n、SOT-23…），这里就按格列出来；点一条，在右侧填数量、型号、用在哪个项目。', 'Label the compartments of your bins (10k, 100n, SOT-23…) and they are listed here. Click one to fill in quantity, part number and project on the right.')}</p>
       </div>`;
       return;
     }
@@ -168,17 +176,17 @@ export function createMaterials(ctx) {
     body.innerHTML = `
       <div class="mat-filt">${others || st.scope === 'all' ? scopeSeg : ''}${chipsHTML(all)}</div>
       <div class="mat-bar">
-        <span>${filtered ? `筛出 <b>${rows2.length}</b> / ${all.length} 种 · <a class="link" data-m="clear">清除</a>` : `<b>${all.length}</b> 种`}</span>
-        <div class="seg sm">${[['loc', '位置'], ['cat', '种类'], ['project', '项目']].map(([k, n]) => `<button class="${st.group === k ? 'on' : ''}" data-mg="${k}">${n}</button>`).join('')}</div>
+        <span>${filtered ? L(`筛出 <b>${rows2.length}</b> / ${all.length} 种 · <a class="link" data-m="clear">清除</a>`, `<b>${rows2.length}</b> of ${all.length} ${all.length === 1 ? 'type' : 'types'} · <a class="link" data-m="clear">Clear</a>`) : L(`<b>${all.length}</b> 种`, `<b>${all.length}</b> ${all.length === 1 ? 'type' : 'types'}`)}</span>
+        <div class="seg sm">${[['loc', L('位置', 'Position')], ['cat', L('种类', 'Category')], ['project', L('项目', 'Project')]].map(([k, n]) => `<button class="${st.group === k ? 'on' : ''}" data-mg="${k}">${n}</button>`).join('')}</div>
       </div>
       <div class="mat-list">${gs.map((g) => `
-        <div class="mgh${g.box ? ' box' : ''}"${g.box ? ` data-mbox="${esc(g.key)}"` : ''}>${g.color ? `<i style="--c:${g.color}"></i>` : ''}${g.file ? `<em>${esc(g.file)}</em>` : ''}<b>${esc(g.title)}</b><span>${g.rows.length} 种${g.rows.some((m) => !isSlot(m)) ? ` · ${int(g.rows.reduce((s, m) => s + (+m.qty || 0), 0))} 件` : ''}</span></div>
-        ${g.rows.map((m) => rowHTML(m, !!g.box)).join('')}`).join('') || '<div class="mat-none">没有符合条件的物料</div>'}
+        <div class="mgh${g.box ? ' box' : ''}"${g.box ? ` data-mbox="${esc(g.key)}"` : ''}>${g.color ? `<i style="--c:${g.color}"></i>` : ''}${g.file ? `<em>${esc(g.file)}</em>` : ''}<b>${esc(g.title)}</b><span>${kinds(g.rows.length)}${g.rows.some((m) => !isSlot(m)) ? ` · ${pcs(int(g.rows.reduce((s, m) => s + (+m.qty || 0), 0)))}` : ''}</span></div>
+        ${g.rows.map((m) => rowHTML(m, !!g.box)).join('')}`).join('') || `<div class="mat-none">${NONE_MATCH}</div>`}
       </div>
-      ${np ? `<div class="mat-tip">${IC.pin}<span><b>${np}</b> 种能按分格标签放好</span><button class="btn primary sm" data-m="auto" title="值和空格的标签对得上就放进去，比如标着 10k 的空格放 10k 电阻">放进去</button></div>` : ''}
+      ${np ? `<div class="mat-tip">${IC.pin}<span>${L(`<b>${np}</b> 种能按分格标签放好`, `<b>${np}</b> can be placed by label`)}</span><button class="btn primary sm" data-m="auto" title="${L('值和空格的标签对得上就放进去，比如标着 10k 的空格放 10k 电阻', 'Puts each part into the empty compartment whose label matches its value, e.g. a 10k resistor into the compartment labelled 10k')}">${L('放进去', 'Place')}</button></div>` : ''}
       <div class="mat-foot">
-        <span><b>${int(sSel.total.qty)}</b> 件${sSel.total.amount ? ` · ${yuan(sSel.total.amount)}` : ''}</span>
-        <span title="记了数量的 / 全部（只写了标签的格子在右侧填数量就会登记）">已登记 ${sAll.total.registered}/${sAll.total.kinds}</span>
+        <span>${pcs(`<b>${int(sSel.total.qty)}</b>`)}${sSel.total.amount ? ` · ${yuan(sSel.total.amount)}` : ''}</span>
+        <span title="${L('记了数量的 / 全部（只写了标签的格子在右侧填数量就会登记）', 'With quantity / total (label-only compartments are recorded once you enter a quantity on the right)')}">${L('已登记', 'Recorded')} ${sAll.total.registered}/${sAll.total.kinds}</span>
       </div>`;
     if (S.mat) $(`.mrow.sel`, body)?.scrollIntoView({ block: 'nearest' });
   }
@@ -197,7 +205,7 @@ export function createMaterials(ctx) {
     if (m === 'auto') {
       let n = 0;
       edit(() => { n = autoPlace(list(), S.laid); });
-      return toast(`按标签放好 ${n} 种`);
+      return toast(L(`按标签放好 ${n} 种`, `Placed ${plural(n, 'part')} by label`));
     }
     if (m === 'clear') { st.cats.clear(); st.project = ''; st.q = ''; $('#matQ').value = ''; $('.mq-x', pane).classList.add('hidden'); return render(); }
     if (m === 'q-clear') { $('#matQ').value = ''; st.q = ''; t.closest('button').classList.add('hidden'); return render(); }
@@ -232,38 +240,38 @@ export function createMaterials(ctx) {
     const slot = isSlot(m);
     const loc = locOf(m, S.laid);
     const f = (k, label, v, extra = '') => `<label class="field text"><span class="fl">${label}</span><input data-mk="${k}" value="${esc(v || '')}" spellcheck="false" placeholder="—" ${extra}></label>`;
-    const lcsc = /^C\d+$/.test(m.id) ? `<a class="mc-link" href="https://so.szlcsc.com/global.html?k=${encodeURIComponent(m.id)}" target="_blank" rel="noopener" title="在立创商城搜这个编号">${esc(m.id)}${IC.ext}</a>` : '';
+    const lcsc = /^C\d+$/.test(m.id) ? `<a class="mc-link" href="https://so.szlcsc.com/global.html?k=${encodeURIComponent(m.id)}" target="_blank" rel="noopener" title="${L('在立创商城搜这个编号', 'Search this number on LCSC')}">${esc(m.id)}${IC.ext}</a>` : '';
     return `<div class="sec mcard" style="--c:${c.color}">
       <div class="mc-top">
         <i class="mdot${slot ? ' hollow' : ''}"></i>
-        <input class="mc-val" data-mk="value" value="${esc(m.value || '')}" placeholder="值" spellcheck="false" title="${slot ? '分格标签上的值；改这里会登记成物料，标签不变' : '值'}">
-        <span class="mc-loc">${esc(loc || '未放')}</span>
-        <button class="ibtn" data-mc="close" title="关闭  Esc">${IC.x}</button>
+        <input class="mc-val" data-mk="value" value="${esc(m.value || '')}" placeholder="${L('值', 'Value')}" spellcheck="false" title="${slot ? L('分格标签上的值；改这里会登记成物料，标签不变', 'Value on the compartment label; editing it here records a part, the label stays') : L('值', 'Value')}">
+        <span class="mc-loc">${esc(loc || NOT_PLACED)}</span>
+        <button class="ibtn" data-mc="close" title="${L('关闭  Esc', 'Close  Esc')}">${IC.x}</button>
       </div>
-      ${slot ? '<div class="mc-note">这一格只写了标签。填上数量、型号或项目，就登记成物料。</div>' : ''}
+      ${slot ? `<div class="mc-note">${L('这一格只写了标签。填上数量、型号或项目，就登记成物料。', 'This compartment only has a label. Add a quantity, part number or project to record it as a part.')}</div>` : ''}
       <div class="mc-b">
         <div class="pair">
-          <label class="field"><span class="fl">种类</span><select data-mk="cat">${CATS.map((k) => `<option value="${k.key}"${k.key === m.cat ? ' selected' : ''}>${esc(k.name)}</option>`).join('')}</select></label>
-          ${f('pkg', '封装', m.pkg)}
+          <label class="field"><span class="fl">${L('种类', 'Category')}</span><select data-mk="cat">${CATS.map((k) => `<option value="${k.key}"${k.key === m.cat ? ' selected' : ''}>${esc(k.name)}</option>`).join('')}</select></label>
+          ${f('pkg', L('封装', 'Package'), m.pkg)}
         </div>
         <div class="mc-qty">
-          <span class="lbl">数量</span>
+          <span class="lbl">${L('数量', 'Qty')}</span>
           <div class="stepper">
-            <button data-mstep="-1" title="−1（⇧ −10）">−</button>
+            <button data-mstep="-1" title="${L('−1（⇧ −10）', '−1 (⇧ −10)')}">−</button>
             <input data-mk="qty" inputmode="numeric" value="${slot ? '' : +m.qty || 0}" placeholder="—">
-            <button data-mstep="1" title="+1（⇧ +10）">+</button>
+            <button data-mstep="1" title="${L('+1（⇧ +10）', '+1 (⇧ +10)')}">+</button>
           </div>
           ${m.price ? `<span class="mc-amt">¥${(+m.price).toFixed(+m.price < 1 ? 4 : 2)} · <b>${yuan(amt(m))}</b></span>` : ''}
         </div>
-        ${f('mpn', '型号', m.mpn)}
-        ${f('projects', '项目', (m.projects || []).join('，'), 'list="mcProjs"')}
+        ${f('mpn', L('型号', 'Part number'), m.mpn)}
+        ${f('projects', L('项目', 'Projects'), joinTags(m.projects), 'list="mcProjs"')}
         <datalist id="mcProjs">${knownProjects().map((p) => `<option value="${esc(p)}">`).join('')}</datalist>
         ${m.desc ? `<div class="mc-desc">${esc(m.desc)}</div>` : ''}
-        ${f('note', '备注', m.note)}
+        ${f('note', L('备注', 'Note'), m.note)}
         <div class="mc-foot">
           ${lcsc}${m.brand ? `<span class="muted">${esc(m.brand)}</span>` : ''}
           <span class="sp"></span>
-          ${slot ? '' : `<button class="btn ghost sm" data-mc="move" title="点 3D 视图或分格图里的格子">${IC.move}换格子</button><button class="ibtn" data-mc="del" title="删除这条物料（分格标签保留）">${IC.trash}</button>`}
+          ${slot ? '' : `<button class="btn ghost sm" data-mc="move" title="${L('点 3D 视图或分格图里的格子', 'Click a compartment in the 3D view or the compartment map')}">${IC.move}${L('换格子', 'Move')}</button><button class="ibtn" data-mc="del" title="${L('删除这条物料（分格标签保留）', 'Delete this part (the compartment label stays)')}">${IC.trash}</button>`}
         </div>
       </div>
     </div>`;
@@ -315,15 +323,15 @@ export function createMaterials(ctx) {
     const tot = s.total.amount || 1;
     const bar = s.total.amount
       ? s.cats.map((c) => `<i style="--c:${catOf(c.key).color};flex-grow:${Math.max(c.amount, tot * 0.004)}" title="${esc(catOf(c.key).name)} ${yuan(c.amount)}"></i>`).join('')
-      : s.cats.map((c) => `<i style="--c:${catOf(c.key).color};flex-grow:${c.kinds}" title="${esc(catOf(c.key).name)} ${c.kinds} 种"></i>`).join('');
-    const leg = s.cats.map((c) => `<button class="mt-leg${st.cats.has(c.key) ? ' on' : ''}" data-mc="${c.key}"><i style="--c:${catOf(c.key).color}"></i><b>${esc(catOf(c.key).name)}</b><span>${c.kinds} 种${c.qty ? ` · ${int(c.qty)} 件` : ''}${c.amount ? ` · ${yuan(c.amount)}` : ''}</span></button>`).join('');
-    const pj = s.projects.filter((p) => p.key !== '-').map((p) => `<span class="mt-pj"><b>${esc(p.key)}</b> ${p.kinds} 种 · ${yuan(p.amount)}</span>`).join('');
+      : s.cats.map((c) => `<i style="--c:${catOf(c.key).color};flex-grow:${c.kinds}" title="${esc(catOf(c.key).name)} ${kinds(c.kinds)}"></i>`).join('');
+    const leg = s.cats.map((c) => `<button class="mt-leg${st.cats.has(c.key) ? ' on' : ''}" data-mc="${c.key}"><i style="--c:${catOf(c.key).color}"></i><b>${esc(catOf(c.key).name)}</b><span>${kinds(c.kinds)}${c.qty ? ` · ${pcs(int(c.qty))}` : ''}${c.amount ? ` · ${yuan(c.amount)}` : ''}</span></button>`).join('');
+    const pj = s.projects.filter((p) => p.key !== '-').map((p) => `<span class="mt-pj"><b>${esc(p.key)}</b> ${kinds(p.kinds)} · ${yuan(p.amount)}</span>`).join('');
     return `<div class="mt-sum">
-        <div class="mt-big"><b>${s.total.kinds}</b><span>种</span></div><div class="mt-big"><b>${s.total.registered}<small>/${s.total.kinds}</small></b><span>记了数量</span></div><div class="mt-big"><b>${int(s.total.qty)}</b><span>件</span></div><div class="mt-big"><b>${yuan(s.total.amount)}</b><span>金额</span></div>
+        <div class="mt-big"><b>${s.total.kinds}</b><span>${L('种', s.total.kinds === 1 ? 'type' : 'types')}</span></div><div class="mt-big"><b>${s.total.registered}<small>/${s.total.kinds}</small></b><span>${L('记了数量', 'with qty')}</span></div><div class="mt-big"><b>${int(s.total.qty)}</b><span>${L('件', 'pcs')}</span></div><div class="mt-big"><b>${yuan(s.total.amount)}</b><span>${L('金额', 'cost')}</span></div>
       </div>
-      <div class="mt-bar" title="${s.total.amount ? '按金额' : '按种数'}">${bar}</div>
+      <div class="mt-bar" title="${s.total.amount ? L('按金额', 'By cost') : L('按种数', 'By number of types')}">${bar}</div>
       <div class="mt-legs">${leg}</div>
-      ${pj ? `<div class="mt-pjs">按项目　${pj}</div>` : ''}`;
+      ${pj ? `<div class="mt-pjs">${L('按项目　', 'By project  ')}${pj}</div>` : ''}`;
   }
   function tableHTML(rows) {
     const th = (k, n, cls = '') => `<th class="${cls}${T.sort === k ? ' sorted' : ''}" data-ts="${k}">${n}${T.sort === k ? (T.dir > 0 ? ' ↑' : ' ↓') : ''}</th>`;
@@ -334,23 +342,23 @@ export function createMaterials(ctx) {
       const slot = isSlot(m);
       const inp = (k, v, cls = '', ph = '—') => `<input class="mt-in ${cls}" data-te="${k}" value="${esc(v)}" placeholder="${ph}" spellcheck="false">`;
       return `<tr data-tid="${esc(m.id)}" data-tfile="${esc(m._file)}" class="${ro ? 'ro' : ''}${slot ? ' slot' : ''}">
-        <td><button class="maddr${m._loc ? '' : ' none'}" data-tloc>${m._loc ? esc(m._loc) : '未放'}</button></td>
+        <td><button class="maddr${m._loc ? '' : ' none'}" data-tloc>${m._loc ? esc(m._loc) : NOT_PLACED}</button></td>
         ${other ? `<td class="muted f">${esc(m._title)}</td>` : ''}
         <td><i class="mdot${slot ? ' hollow' : ''}" style="--c:${c.color}"></i>${esc(c.name)}</td>
         <td class="v">${ro ? esc(m.value || '') : inp('value', m.value || '')}</td>
         <td class="muted">${esc(m.pkg || '')}</td>
         <td class="mpn"><b>${esc(m.mpn || '')}</b><span>${esc(m.brand || '')}</span></td>
-        <td class="d" title="${esc(m.desc || '')}">${esc(m.desc || (slot ? '只写了标签' : ''))}</td>
+        <td class="d" title="${esc(m.desc || '')}">${esc(m.desc || (slot ? SLOT_ONLY : ''))}</td>
         <td class="n">${ro ? (slot ? '—' : int(m.qty)) : inp('qty', slot ? '' : +m.qty || 0, 'n')}</td>
         <td class="n muted">${m.price ? `¥${(+m.price).toFixed(+m.price < 1 ? 4 : 2)}` : '—'}</td>
         <td class="n">${m.price ? yuan(amt(m)) : '—'}</td>
-        <td>${ro ? esc((m.projects || []).join('，')) : inp('projects', (m.projects || []).join('，'))}</td>
+        <td>${ro ? esc(joinTags(m.projects)) : inp('projects', joinTags(m.projects))}</td>
         <td class="id">${/^C\d+$/.test(m.id) ? `<a href="https://so.szlcsc.com/global.html?k=${encodeURIComponent(m.id)}" target="_blank" rel="noopener">${esc(m.id)}</a>` : ''}</td>
-        <td>${ro || slot ? '' : `<button class="ibtn" data-tdel="${esc(m.id)}" title="删除这条物料">${IC.trash}</button>`}</td>
+        <td>${ro || slot ? '' : `<button class="ibtn" data-tdel="${esc(m.id)}" title="${L('删除这条物料', 'Delete this part')}">${IC.trash}</button>`}</td>
       </tr>`;
     }).join('');
-    return `<table class="mt"><thead><tr>${th('loc', '位置')}${other ? th('file', '收纳') : ''}${th('cat', '种类')}${th('value', '值')}${th('pkg', '封装')}<th>型号 · 品牌</th><th>描述</th>${th('qty', '数量', 'n')}${th('price', '单价', 'n')}${th('amount', '金额', 'n')}${th('project', '项目')}${th('id', '立创编号')}<th></th></tr></thead>
-      <tbody>${body || `<tr><td colspan="13" class="muted" style="padding:24px;text-align:center">没有符合条件的物料</td></tr>`}</tbody></table>`;
+    return `<table class="mt"><thead><tr>${th('loc', L('位置', 'Position'))}${other ? th('file', L('收纳', 'Set')) : ''}${th('cat', L('种类', 'Category'))}${th('value', L('值', 'Value'))}${th('pkg', L('封装', 'Package'))}<th>${L('型号 · 品牌', 'Part number · brand')}</th><th>${L('描述', 'Description')}</th>${th('qty', L('数量', 'Qty'), 'n')}${th('price', L('单价', 'Unit price'), 'n')}${th('amount', L('金额', 'Cost'), 'n')}${th('project', L('项目', 'Projects'))}${th('id', L('立创编号', 'LCSC part #'))}<th></th></tr></thead>
+      <tbody>${body || `<tr><td colspan="13" class="muted" style="padding:24px;text-align:center">${NONE_MATCH}</td></tr>`}</tbody></table>`;
   }
   const $$ = (s, r) => [...r.querySelectorAll(s)];
   function drawTable() {
@@ -365,10 +373,10 @@ export function createMaterials(ctx) {
   function openTable() {
     T.scope = st.scope;
     modal(`<div class="sheet mats">
-      <div class="sheet-h"><div><h2>物料表</h2><p>数量、值、项目直接在表里改；点位置码回到 3D 里看它在哪。空心点是只写了标签的格子，填数量就登记</p></div>
-        <div class="mt-acts"><div class="seg mt-scope"><button data-scope="file">${esc(S.project.name)}</button><button data-scope="all">全部收纳</button></div>
-        <button class="btn line" data-tcsv>导出 CSV</button><button class="ibtn" data-close aria-label="关闭">${IC.x}</button></div></div>
-      <div class="mt-tools"><label class="mat-search">${IC.search}<input id="mtQ" value="${esc(st.q)}" placeholder="搜值、型号、编号、位置" spellcheck="false" autocomplete="off"></label><div class="mt-filt"></div></div>
+      <div class="sheet-h"><div><h2>${L('物料表', 'Parts table')}</h2><p>${L('数量、值、项目直接在表里改；点位置码回到 3D 里看它在哪。空心点是只写了标签的格子，填数量就登记', 'Edit quantity, value and projects right in the table; click a position code to see it in 3D. Hollow dots are label-only compartments; enter a quantity to record them')}</p></div>
+        <div class="mt-acts"><div class="seg mt-scope"><button data-scope="file">${esc(S.project.name)}</button><button data-scope="all">${L('全部收纳', 'All sets')}</button></div>
+        <button class="btn line" data-tcsv>${L('导出 CSV', 'Export CSV')}</button><button class="ibtn" data-close aria-label="${L('关闭', 'Close')}">${IC.x}</button></div></div>
+      <div class="mt-tools"><label class="mat-search">${IC.search}<input id="mtQ" value="${esc(st.q)}" placeholder="${SEARCH_PH}" spellcheck="false" autocomplete="off"></label><div class="mt-filt"></div></div>
       <div class="mt-stats"></div>
       <div class="mt-wrap"></div>
     </div>`);
@@ -394,7 +402,7 @@ export function createMaterials(ctx) {
       if (t.closest('[data-tcsv]')) {
         const rows = tableRows();
         const csv = materialsCSV(rows.map(({ _loc, _file, _title, ...m }) => ({ ...m, _loc: T.scope === 'all' ? `${_title} ${_loc}` : _loc })));
-        return download(new TextEncoder().encode(csv), `${T.scope === 'all' ? '全部收纳' : S.project.name}_物料.csv`, 'text/csv');
+        return download(new TextEncoder().encode(csv), L(`${T.scope === 'all' ? '全部收纳' : S.project.name}_物料.csv`, `${T.scope === 'all' ? 'All sets' : S.project.name}_parts.csv`), 'text/csv');
       }
       const ts = t.closest('[data-ts]');
       if (ts) { if (T.sort === ts.dataset.ts) T.dir = -T.dir; else { T.sort = ts.dataset.ts; T.dir = 1; } return drawTable(); }

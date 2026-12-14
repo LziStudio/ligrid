@@ -2,6 +2,7 @@
 import { SYS } from '../constants.js';
 import { hullRings, insetRing, union } from '../geom.js';
 import { SK, skadisXs, bracketCS, bracketAt, bracketPrint, grooveCuts, boardGhost, skadisInfo } from './_skadis.js';
+import { L, plural } from '../i18n.js';
 
 // 单个插座切刀：轮廓底部在 zBase+0.35，竖直通孔段从 zOpen 开始
 export function socketCutter(M, cx, cy, zBase, zOpen, grow = 0) {
@@ -37,20 +38,26 @@ export function plateDims(p) {
 
 export const BP = {
   type: 'BP',
-  name: '底板',
+  name: L('底板', 'Baseplate'),
   en: 'Baseplate',
-  desc: '放进抽屉或摆在桌面的定位网格。可按格数生成，也可输入抽屉内尺寸自动补边。',
+  desc: L('放进抽屉或摆在桌面的定位网格。可按格数生成，也可输入抽屉内尺寸自动补边。',
+    'The grid that holds bins in place, in a drawer or on a desk. Size it in units, or enter the inside size of a drawer and the edges are filled in.'),
   params: [
-    { key: 'fit', label: '按抽屉尺寸', type: 'bool', def: false, group: '尺寸', hint: '输入抽屉内净尺寸，自动算格数并在四周补实心边' },
-    { key: 'gx', label: '宽', short: 'W', unit: '格', type: 'int', min: 1, max: 12, def: 5, group: '尺寸', when: (p) => !p.fit },
-    { key: 'gy', label: '深', short: 'D', unit: '格', type: 'int', min: 1, max: 12, def: 4, group: '尺寸', when: (p) => !p.fit },
-    { key: 'fitW', label: '抽屉宽', short: 'W', unit: 'mm', type: 'float', min: 42, max: 600, step: 0.5, def: 230, group: '尺寸', when: (p) => p.fit },
-    { key: 'fitD', label: '抽屉深', short: 'D', unit: 'mm', type: 'float', min: 42, max: 600, step: 0.5, def: 180, group: '尺寸', when: (p) => p.fit },
-    { key: 'dh', label: '限高', short: 'H', unit: 'mm', type: 'float', min: 0, max: 600, step: 1, def: 0, group: '尺寸', hint: '抽屉内高（抽屉底到上一层底面）。盒子叠起来超高会提示；0 = 不检查', when: (p) => p.mount !== 'skadis' },
-    { key: 'mount', label: '安装', type: 'select', options: [['desk', '桌面 / 抽屉'], ['skadis', 'SKÅDIS 洞洞板']], def: 'desk', group: '结构', hint: '洞洞板：实心底板 + 平躺打印的挂架，挂在宜家 SKÅDIS 上' },
-    { key: 'magnets', label: '磁铁', type: 'bool', def: false, group: '结构', hint: '加 3.2mm 底层，每格 4 个 6×2mm 磁铁位' },
-    { key: 'stack', label: '整套叠放', type: 'bool', def: false, group: '结构', when: (p) => p.mount !== 'skadis', hint: '这套会和别的收纳一套压一套：盒子正面改刻位置码 + 内容（叠起来从正面认），并检查顶面是否齐平' },
-    { key: 'letter', label: '底板编号', type: 'text', def: 'A', group: '计数', hint: '位置码前缀，例如 A·B2-3' },
+    { key: 'fit', label: L('按抽屉尺寸', 'Fit to drawer'), type: 'bool', def: false, group: L('尺寸', 'Size'),
+      hint: L('输入抽屉内净尺寸，自动算格数并在四周补实心边', 'Enter the inside size of the drawer: the unit count is worked out and solid edges fill the rest') },
+    { key: 'gx', label: L('宽', 'Width'), short: 'W', unit: L('格', 'units'), type: 'int', min: 1, max: 12, def: 5, group: L('尺寸', 'Size'), when: (p) => !p.fit },
+    { key: 'gy', label: L('深', 'Depth'), short: 'D', unit: L('格', 'units'), type: 'int', min: 1, max: 12, def: 4, group: L('尺寸', 'Size'), when: (p) => !p.fit },
+    { key: 'fitW', label: L('抽屉宽', 'Drawer width'), short: 'W', unit: 'mm', type: 'float', min: 42, max: 600, step: 0.5, def: 230, group: L('尺寸', 'Size'), when: (p) => p.fit },
+    { key: 'fitD', label: L('抽屉深', 'Drawer depth'), short: 'D', unit: 'mm', type: 'float', min: 42, max: 600, step: 0.5, def: 180, group: L('尺寸', 'Size'), when: (p) => p.fit },
+    { key: 'dh', label: L('限高', 'Drawer height'), short: 'H', unit: 'mm', type: 'float', min: 0, max: 600, step: 1, def: 0, group: L('尺寸', 'Size'), when: (p) => p.mount !== 'skadis',
+      hint: L('抽屉内高（抽屉底到上一层底面）。盒子叠起来超高会提示；0 = 不检查', 'Inside height of the drawer (its floor to the underside of the one above). Stacks that are too tall get a warning; 0 = no check') },
+    { key: 'mount', label: L('安装', 'Mount'), type: 'select', options: [['desk', L('桌面 / 抽屉', 'Desk / drawer')], ['skadis', L('SKÅDIS 洞洞板', 'Pegboard')]], def: 'desk', group: L('结构', 'Structure'),
+      hint: L('洞洞板：实心底板 + 平躺打印的挂架，挂在宜家 SKÅDIS 上', 'Pegboard: a solid baseplate plus brackets printed flat, hung on an IKEA SKÅDIS') },
+    { key: 'magnets', label: L('磁铁', 'Magnets'), type: 'bool', def: false, group: L('结构', 'Structure'), hint: L('加 3.2mm 底层，每格 4 个 6×2mm 磁铁位', 'Adds a 3.2 mm bottom layer with four 6×2 mm magnet holes per unit') },
+    { key: 'stack', label: L('整套叠放', 'Stack sets'), type: 'bool', def: false, group: L('结构', 'Structure'), when: (p) => p.mount !== 'skadis',
+      hint: L('这套会和别的收纳一套压一套：盒子正面改刻位置码 + 内容（叠起来从正面认），并检查顶面是否齐平',
+        'This set stacks on top of other storage sets: bin fronts get the position code + title (readable from the front when stacked), and the tops are checked for being level') },
+    { key: 'letter', label: L('底板编号', 'Letter'), type: 'text', def: 'A', group: L('计数', 'Numbering'), hint: L('位置码前缀，例如 A·B2-3', 'Position code prefix, e.g. A·B2-3') },
   ],
   flags: { M: ['magnets', true], K: ['mount', 'skadis'] },
 
@@ -87,7 +94,7 @@ export const BP = {
       model: shelf,
       display: shelf.add(brackets),
       ghost: boardGhost(M, Wt, Dt, xs, d.h),
-      extras: [{ name: '洞洞板挂架', model: bracketPrint(M, cs), qty: xs.length }],
+      extras: [{ name: L('洞洞板挂架', 'Pegboard bracket'), model: bracketPrint(M, cs), qty: xs.length }],
     };
   },
 
@@ -95,17 +102,26 @@ export const BP = {
     const d = plateDims(p);
     const warnings = [];
     if (d.Wt > SYS.bed || d.Dt > SYS.bed) {
-      warnings.push(`超出 ${SYS.bed}mm 热床，建议拆成 ${Math.ceil(d.Wt / SYS.bed)}×${Math.ceil(d.Dt / SYS.bed)} 块`);
+      const a = Math.ceil(d.Wt / SYS.bed), b = Math.ceil(d.Dt / SYS.bed);
+      warnings.push(L(`超出 ${SYS.bed}mm 热床，建议拆成 ${a}×${b} 块`, `Larger than the ${SYS.bed} mm bed; split it into ${a} × ${b} pieces`));
     }
-    const lines = [`${d.gx}×${d.gy} = ${d.gx * d.gy} 格`];
-    if (p.stack) lines.push('整套叠放：上一套的底板直接压在这套的盖子上，盒子要一样高；正面刻位置码 + 内容');
-    if (p.dh > 0) lines.push(`抽屉限高 ${+p.dh.toFixed(1)} mm：叠放超高会在提醒里列出`);
-    if (p.fit) lines.push(`四周补边 ${((d.Wt - d.gx * SYS.G) / 2).toFixed(1)} / ${((d.Dt - d.gy * SYS.G) / 2).toFixed(1)} mm`);
+    const n = d.gx * d.gy;
+    const lines = [L(`${d.gx}×${d.gy} = ${n} 格`, `${d.gx} × ${d.gy} = ${plural(n, 'unit')}`)];
+    if (p.stack) lines.push(L('整套叠放：上一套的底板直接压在这套的盖子上，盒子要一样高；正面刻位置码 + 内容',
+      "Stack sets: the next set's baseplate sits right on these lids, so all bins must be the same height; fronts get the position code + title"));
+    if (p.dh > 0) lines.push(L(`抽屉限高 ${+p.dh.toFixed(1)} mm：叠放超高会在提醒里列出`, `Drawer height ${+p.dh.toFixed(1)} mm: stacks that are too tall are listed in the warnings`));
+    if (p.fit) {
+      const ex = ((d.Wt - d.gx * SYS.G) / 2).toFixed(1), ey = ((d.Dt - d.gy * SYS.G) / 2).toFixed(1);
+      lines.push(L(`四周补边 ${ex} / ${ey} mm`, `Edge fill ${ex} / ${ey} mm`));
+    }
     if (d.sk) {
       const k = skadisInfo(d.Wt, d.Dt);
-      lines.push(`挂 IKEA SKÅDIS：${k.n} 个挂架${k.n > 1 ? `，间距 ${k.gap} mm（${k.gap / SK.pitch} 个孔距）` : ''}，挂在同一排孔上`);
-      lines.push(`挂架平躺打印，厚 ${SK.T} mm，长 ${k.L.toFixed(0)} mm；从孔里水平插入再下落 5.5 mm 钩住`);
-      lines.push('先挂挂架，再把底板从上往下放，槽卡住挂架上沿');
+      const holes = k.gap / SK.pitch;
+      lines.push(L(`挂 IKEA SKÅDIS：${k.n} 个挂架${k.n > 1 ? `，间距 ${k.gap} mm（${holes} 个孔距）` : ''}，挂在同一排孔上`,
+        `Hangs on IKEA SKÅDIS: ${plural(k.n, 'bracket')}${k.n > 1 ? ` in one row of holes, ${k.gap} mm apart (${plural(holes, 'hole pitch', 'hole pitches')})` : ''}`));
+      lines.push(L(`挂架平躺打印，厚 ${SK.T} mm，长 ${k.L.toFixed(0)} mm；从孔里水平插入再下落 5.5 mm 钩住`,
+        `Brackets print flat, ${SK.T} mm thick and ${k.L.toFixed(0)} mm long. Push each one straight into a hole, then let it drop 5.5 mm to hook on`));
+      lines.push(L('先挂挂架，再把底板从上往下放，槽卡住挂架上沿', 'Hang the brackets first, then lower the baseplate onto them so its grooves catch their top edges'));
     }
     return { size: [d.Wt, d.Dt, d.h], lines, warnings };
   },

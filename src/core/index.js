@@ -1,5 +1,6 @@
 // 栗格 LiGrid 核心入口：模块注册、栗格码解析、构建
 import { SYS, address, colLetter, PALETTE } from './constants.js';
+import { L } from './i18n.js';
 import { installGC, gcScope } from './geom.js';
 import { BX } from './modules/bx.js';
 import { LD } from './modules/ld.js';
@@ -13,7 +14,7 @@ export const TYPES = Object.keys(MODULES);
 
 export function defaults(type) {
   const mod = MODULES[type];
-  if (!mod) throw new Error(`未知类型 ${type}`);
+  if (!mod) throw new Error(L(`未知类型 ${type}`, `Unknown type ${type}`));
   const p = {};
   for (const d of mod.params) p[d.key] = structuredClone(d.def);
   return p;
@@ -66,14 +67,14 @@ const fmt = (n) => (Number.isInteger(n) ? String(n) : String(+n.toFixed(1)));
 export function parseCode(code) {
   const s = String(code).trim().toUpperCase().replace(/[×*]/g, 'X').replace(/\s+/g, '');
   const m = s.match(/^([A-Z]{2})-([^.]+?)(?:\.([A-Z]+))?$/);
-  if (!m) throw new Error(`栗格码格式不对：${code}`);
+  if (!m) throw new Error(L(`栗格码格式不对：${code}`, `Not a valid LiGrid code: ${code}`));
   const [, type, body, flagStr = ''] = m;
   const mod = MODULES[type];
-  if (!mod) throw new Error(`未知类型 ${type}（可用：${TYPES.join(' ')}）`);
+  if (!mod) throw new Error(L(`未知类型 ${type}（可用：${TYPES.join(' ')}）`, `Unknown type ${type} (available: ${TYPES.join(' ')})`));
   const p = defaults(type);
   const nums = (str) => str.split('X').map(Number);
   const parts = body.split('-');
-  const bad = () => { throw new Error(`栗格码尺寸段不对：${code}`); };
+  const bad = () => { throw new Error(L(`栗格码尺寸段不对：${code}`, `Bad size in LiGrid code: ${code}`)); };
   switch (type) {
     case 'BX': {
       const [gx, gy, gz] = nums(parts[0]); if (!(gx && gy && gz)) bad();
@@ -98,7 +99,7 @@ export function parseCode(code) {
   }
   for (const f of flagStr) {
     const fl = mod.flags?.[f];
-    if (!fl) throw new Error(`${type} 不支持标记 .${f}（可用：${Object.keys(mod.flags || {}).join(' ') || '无'}）`);
+    if (!fl) throw new Error(L(`${type} 不支持标记 .${f}（可用：${Object.keys(mod.flags || {}).join(' ') || '无'}）`, `${type} has no flag .${f} (available: ${Object.keys(mod.flags || {}).join(' ') || 'none'})`));
     p[fl[0]] = fl[1];
   }
   return { type, params: normalize(type, p) };

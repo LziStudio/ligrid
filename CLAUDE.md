@@ -138,7 +138,7 @@ node cli/ligrid.mjs theme projects/<名>.json --official # 只把非官方色换
 ## 新增模块
 
 1. 在 `src/core/modules/` 复制最接近的模块（散件盒参考 `bx.js`，实心挖槽参考 `cu.js`）。盒体一律用 `_bin.js` 的 `binShell()`，保证脚、唇、磁铁和 Gridfinity 兼容。
-2. 导出对象需要：`type`（两个大写字母）、`name`、`params`（界面会按它自动生成控件）、`flags`、`build(M, p, ctx)`、`info(p)`。
+2. 导出对象需要：`type`（两个大写字母）、`name`、`params`（界面会按它自动生成控件）、`flags`、`build(M, p, ctx)`、`info(p)`。界面有中英两种语言，显示给用户的文字写成 `L('中文', 'English')`，术语见 `docs/i18n.md`。
 3. 在 `src/core/index.js` 注册：`MODULES`、`formatCode`、`parseCode` 各加一个分支；在 `src/core/scene.js` 的 `rimOf/topOf` 里补上高度。
 4. `src/core/presets.js` 加预设，运行 `node scripts/thumbs.mjs` 生成缩略图。
 5. `test/selftest.mjs` 加一行构建用例，运行 `npm test` 必须全部通过。

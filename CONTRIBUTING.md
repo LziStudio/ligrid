@@ -29,7 +29,7 @@ npm test           # 流形 + 装配干涉 + 分盘导出，必须全部通过
 ## 新增一个模块
 
 1. 在 `src/core/modules/` 复制最接近的模块（散件盒参考 `bx.js`，实心挖槽参考 `cu.js`）。盒体一律用 `_bin.js` 的 `binShell()`，保证脚、唇、磁铁和 Gridfinity 兼容。
-2. 导出对象需要：`type`（两个大写字母）、`name`、`params`（界面按它自动生成控件）、`flags`、`build(M, p, ctx)`、`info(p)`。
+2. 导出对象需要：`type`（两个大写字母）、`name`、`params`（界面按它自动生成控件）、`flags`、`build(M, p, ctx)`、`info(p)`。`name`、参数的 `label` / `unit` / `group` / 选项文字、`info()` 和提示都写成 `L('中文', 'English')`。
 3. 在 `src/core/index.js` 注册：`MODULES`、`formatCode`、`parseCode` 各加一个分支；在 `src/core/scene.js` 的 `rimOf / topOf` 里补上高度。
 4. `src/core/presets.js` 加预设，`npm run thumbs` 生成缩略图。
 5. `test/selftest.mjs` 加构建用例和干涉检查，`npm test` 必须全部通过。
@@ -38,6 +38,7 @@ npm test           # 流形 + 装配干涉 + 分盘导出，必须全部通过
 ## 改界面
 
 - 颜色只用 `app/style.css` 顶部的 token（`--panel`、`--text-2` …），深色主题在 `:root[data-theme="dark"]` 里覆盖。
+- 界面有中英两种语言：新加的文字写成 `L('中文', 'English')`（`src/core/i18n.js`），静态 HTML 用 `data-en`。写法和术语对照见 [docs/i18n.md](docs/i18n.md)。截英文界面在网址后加 `&lang=en`。
 - 服务开着时截图检查（浅色、深色各一张）：
   ```bash
   node scripts/shot.mjs "http://127.0.0.1:5178/app/?p=<项目>&sel=<id>" out/ui.png

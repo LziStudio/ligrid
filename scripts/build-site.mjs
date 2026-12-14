@@ -94,4 +94,8 @@ copy('app/logo-mark.svg', 'logo-mark.svg');
 copy('docs/images/hero.png', 'app-light.png');
 copy('docs/images/hero-dark.png', 'app-dark.png');
 for (const f of ['feat-mats.jpg', 'feat-mats-dark.jpg', 'feat-plates.png']) copy(`docs/images/${f}`, f);
+// 英文页用英文界面的截图
+copy('docs/images/hero-en.png', 'app-light-en.png');
+copy('docs/images/hero-dark-en.png', 'app-dark-en.png');
+copy('docs/images/feat-plates-en.png', 'feat-plates-en.png');
 console.log(`→ ${path.relative(process.cwd(), SITE) || SITE}`);

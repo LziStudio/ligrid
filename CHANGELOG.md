@@ -8,8 +8,11 @@
 - 仓库搬到栗子工作室的组织下：[github.com/LziStudio/ligrid](https://github.com/LziStudio/ligrid)，模型站换成 https://lzistudio.github.io/ligrid/ 。旧的 github.com/Zy-Tolearn/ligrid 会自动跳过来，旧的 zy-tolearn.github.io 网址不再可用。
 
 ### 英文
+- 界面有了英文版：跟浏览器语言走，顶栏外观按钮左边的 `EN` / `中` 可以切换。图层、物料、属性面板、打印页、底板向导、新手教程、计数规则、提示和检查结果都有英文；物料种类、配色主题、拓竹颜色名、组件库也是英文。文字就地写成 `L('中文', 'English')`，术语对照在 [docs/i18n.md](docs/i18n.md)。命令行输出照旧是中文（设 `LIGRID_LANG=en` 可以出英文）。
+- 英文 README 和模型站英文页换上英文界面的截图。
+- 英文盒名也能认出种类：`Resistors 0402`、`Caps`、`MOSFETs`、`Pin headers` 这些标题会按电阻、电容、晶体管、连接器配盖子颜色。
 - 模型站有了英文页 https://lzistudio.github.io/ligrid/en/ ，两边顶栏都能切换语言；官方模型、单件预设、配色名在英文页里都是英文。
-- 73 秒演示有了英文版（[ligrid-promo-en.mp4](https://lzistudio.github.io/ligrid/ligrid-promo-en.mp4)），画面和音轨与中文版相同。
+- 73 秒演示有了英文版（[ligrid-promo-en.mp4](https://lzistudio.github.io/ligrid/ligrid-promo-en.mp4)）：英文界面、英文演示数据重新录的画面，配乐和卡点与中文版相同。
 - skill.md 和 CLAUDE.md 加了一条：用户说英文，AI 就用英文回复，盒子名称和盖面标题也写英文。
 
 ### 演示视频

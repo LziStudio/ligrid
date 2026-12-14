@@ -3,12 +3,14 @@
 //   readXls(bytes) → [{ name, rows: [[cell, …], …] }, …]   cell 是 string | number | null
 // 结构：复合文档（CFB）容器 → Workbook 流 → BIFF 记录（SST 共享字符串 + 每张表的单元格记录）。
 
+import { L } from './i18n.js';
+
 const ENDOFCHAIN = 0xfffffffe, FREESECT = 0xffffffff;
 
 // ── 复合文档（CFB）──
 function cfbStream(u8, wanted) {
   const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
-  if (dv.getUint32(0, true) !== 0xe011cfd0 || dv.getUint32(4, true) !== 0xe11ab1a1) throw new Error('不是 .xls 文件（缺少复合文档头）');
+  if (dv.getUint32(0, true) !== 0xe011cfd0 || dv.getUint32(4, true) !== 0xe11ab1a1) throw new Error(L('不是 .xls 文件（缺少复合文档头）', 'Not an .xls file (no compound document header)'));
   const secSize = 1 << dv.getUint16(0x1e, true);
   const miniSize = 1 << dv.getUint16(0x20, true);
   const cutoff = dv.getUint32(0x38, true);
@@ -55,7 +57,7 @@ function cfbStream(u8, wanted) {
   }
   const root = entries.find((e) => e.type === 5);
   const ent = entries.find((e) => e.type === 2 && wanted.includes(e.name));
-  if (!ent) throw new Error('.xls 里没有工作簿数据');
+  if (!ent) throw new Error(L('.xls 里没有工作簿数据', 'No workbook data in the .xls file'));
   if (ent.size >= cutoff || !root) return readChain(ent.start, ent.size);
   // 小流：在 mini stream 里，按 mini FAT 取
   const ministream = readChain(root.start, root.size);
