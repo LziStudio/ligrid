@@ -24,6 +24,7 @@
 
 <p align="center">
   <a href="https://zy-tolearn.github.io/ligrid/"><b>模型站</b></a> ·
+  <a href="https://zy-tolearn.github.io/ligrid/ligrid-promo.mp4">看 73 秒演示</a> ·
   <a href="#一句话开始">一句话开始</a> ·
   <a href="#快速开始">下载安装</a> ·
   <a href="docs/SPEC.md">完整规范</a> ·
@@ -256,6 +257,7 @@ npm run build:pkg    # Linux 上：再打成 rpm + deb（需要 nfpm）
 - [manifold-3d](https://github.com/elalish/manifold)（Apache-2.0）负责全部几何运算，输出保证是流形。
 - [three.js](https://threejs.org/)（MIT）负责 3D 视图。
 - [Geist](https://vercel.com/font) 字体（SIL OFL 1.1），已随仓库放在 `app/fonts/`。
+- 演示视频使用 Kevin MacLeod 的 [Getting it Done](https://incompetech.com/)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)），按画面剪辑并混入[栗格自制音效](scripts/promo-audio/)。
 - [Microsoft Edge WebView2 SDK](https://www.nuget.org/packages/Microsoft.Web.WebView2)（BSD 许可）：Windows 窗口外壳，打包时下载，许可文件随 exe 一起解出（`WebView2-LICENSE.txt`）。
 - SKÅDIS 孔位与挂钩尺寸参考了 SKAPA / skadisgen 等社区项目的实测数据。
 

@@ -22,6 +22,7 @@
 
 <p align="center">
   <a href="https://zy-tolearn.github.io/ligrid/"><b>Model site</b></a> ·
+  <a href="https://zy-tolearn.github.io/ligrid/ligrid-promo.mp4">Watch the 73-second demo</a> ·
   <a href="#start-with-one-sentence">Start with one sentence</a> ·
   <a href="#quick-start">Install</a> ·
   <a href="docs/SPEC.md">Spec (Chinese)</a> ·
@@ -179,6 +180,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) (Chinese) for the layout and how to add a
 ## Credits
 
 [Gridfinity](https://gridfinity.xyz/) by Zack Freedman (MIT), [manifold-3d](https://github.com/elalish/manifold) (Apache-2.0), [three.js](https://threejs.org/) (MIT), [Geist](https://vercel.com/font) (SIL OFL 1.1). The SKÅDIS hole and hook dimensions are based on community measurements from SKAPA, skadisgen and similar projects.
+
+The demo uses [Getting it Done](https://incompetech.com/) by Kevin MacLeod ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), edited for length and mixed with [LiGrid’s original sound effects](scripts/promo-audio/).
 
 IKEA and SKÅDIS are trademarks of Inter IKEA Systems B.V. Bambu Lab, Bambu Studio and AMS are trademarks of Bambu Lab. LiGrid is an independent open-source project and is not affiliated with either company.
 
