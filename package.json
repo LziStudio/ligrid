@@ -13,13 +13,13 @@
     "manifold",
     "threejs"
   ],
-  "homepage": "https://zy-tolearn.github.io/ligrid/",
+  "homepage": "https://lzistudio.github.io/ligrid/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Zy-Tolearn/ligrid.git"
+    "url": "git+https://github.com/LziStudio/ligrid.git"
   },
   "bugs": {
-    "url": "https://github.com/Zy-Tolearn/ligrid/issues"
+    "url": "https://github.com/LziStudio/ligrid/issues"
   },
   "license": "MIT",
   "type": "module",

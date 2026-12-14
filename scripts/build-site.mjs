@@ -17,7 +17,7 @@ import Module from 'manifold-3d';
 import { initManifold, buildMesh } from '../src/core/index.js';
 import { layout, overlaps, projectWarnings } from '../src/core/scene.js';
 import { cellsOf } from '../src/core/materials.js';
-import { printerOf, colorName } from '../src/core/constants.js';
+import { printerOf, colorName, officialColor } from '../src/core/constants.js';
 import { PRESETS } from '../src/core/presets.js';
 import { renderRGBA, encodePNG } from '../src/node/render.js';
 
@@ -26,7 +26,7 @@ const at = (...p) => path.join(ROOT, ...p);
 const SITE = at('site'), GAL = at('site/gallery'), ASSETS = at('site/assets');
 for (const d of [GAL, ASSETS]) fs.mkdirSync(d, { recursive: true });
 
-const REPO = process.env.GITHUB_REPOSITORY || 'Zy-Tolearn/ligrid';
+const REPO = process.env.GITHUB_REPOSITORY || 'LziStudio/ligrid';
 const [OWNER, NAME] = REPO.split('/');
 const URL_ = (process.env.LIGRID_SITE_URL || `https://${OWNER.toLowerCase()}.github.io/${NAME}/`).replace(/\/*$/, '/');
 
@@ -65,7 +65,7 @@ for (const f of fs.readdirSync(at('examples')).filter((n) => n.endsWith('.json')
     plate: plate?.code || '', hang: plate?.params.mount === 'skadis',
     counts: { boxes: boxes.length, lids: laid.filter((it) => it.type === 'LD').length, cells: cells.length, labels: cells.filter((c) => c.label).length },
     hinge: boxes.some((it) => it.params.hinge),
-    colors: colors.map((hex) => ({ hex, name: colorName(hex) })),
+    colors: colors.map((hex) => ({ hex, name: colorName(hex), en: officialColor(hex)?.en || hex })),
     parts: laid.filter((it) => !it.hidden).map((it) => ({ addr: it.address, code: it.code, type: it.type, name: it.name, color: it.color.toUpperCase() })),
   });
   console.log(`✓ ${slug.padEnd(16)} ${String(laid.length).padStart(2)} 件 · ${cells.length} 格 · ${pr.name}`);

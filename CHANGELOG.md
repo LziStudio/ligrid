@@ -4,8 +4,17 @@
 
 ## [未发布]
 
+### 搬家
+- 仓库搬到栗子工作室的组织下：[github.com/LziStudio/ligrid](https://github.com/LziStudio/ligrid)，模型站换成 https://lzistudio.github.io/ligrid/ 。旧的 github.com/Zy-Tolearn/ligrid 会自动跳过来，旧的 zy-tolearn.github.io 网址不再可用。
+
+### 英文
+- 模型站有了英文页 https://lzistudio.github.io/ligrid/en/ ，两边顶栏都能切换语言；官方模型、单件预设、配色名在英文页里都是英文。
+- 73 秒演示有了英文版（[ligrid-promo-en.mp4](https://lzistudio.github.io/ligrid/ligrid-promo-en.mp4)），画面和音轨与中文版相同。
+- skill.md 和 CLAUDE.md 加了一条：用户说英文，AI 就用英文回复，盒子名称和盖面标题也写英文。
+
 ### 演示视频
-- 在模型站和中英文 README 里可以看 [73 秒演示](https://zy-tolearn.github.io/ligrid/ligrid-promo.mp4)。片头和片尾共用一组两音提示，开合盖、敲键和摊开收纳各有对应的声音。[音效生成脚本和时间表](scripts/promo-audio/)随源码提供。
+- 中文版重新录了模型站那一段：现在是终端窗口的首页，地址是新的 lzistudio.github.io。
+- 在模型站和中英文 README 里可以看 [73 秒演示](https://lzistudio.github.io/ligrid/ligrid-promo.mp4)。片头和片尾共用一组两音提示，开合盖、敲键和摊开收纳各有对应的声音。[音效生成脚本和时间表](scripts/promo-audio/)随源码提供。
 
 ### 模型站
 - 首页的「AI 助手回复」卡片换成终端窗口：选一个需求，终端里一行行跑出 AI 会做的事（读 skill.md、写项目文件、`check`、按标签放物料），最后回复位置码 + 栗格码。命令都是栗格真有的。
@@ -13,7 +22,7 @@
 
 ## [0.4.0] — 2026-12-10
 
-首次公开发布：源码、模型站（https://zy-tolearn.github.io/ligrid/ ）、Windows exe 和 Linux 安装包。
+首次公开发布：源码、模型站（https://lzistudio.github.io/ligrid/ ）、Windows exe 和 Linux 安装包。
 
 ### 新增
 - **点盒子就开盖**：点一下盒子，它的盖子掀开（翻盖转起、平盖抬起后移），每一格上浮出装的物料：值、数量、种类色点。点物料签直接打开那条物料。再点盖子就选中盖子，盖子合上。
@@ -42,7 +51,7 @@
 - 装进系统目录、或者旁边写不进去的 exe，项目改存到用户目录（Linux `~/.local/share/ligrid`，Windows `%LOCALAPPDATA%\LiGrid`）。
 
 ### 模型站
-- 新增模型站 `site/`（GitHub Pages，https://zy-tolearn.github.io/ligrid/）：首页是一句可以直接发给 AI 助手的话，它读 `skill.md` 就能装好栗格、按需求出模型；下面是官方模型（`examples/` 里的整套收纳 + 组件库单件），点开看零件清单、下载项目文件。`npm run site` 生成画廊，推到 main 自动发布。
+- 新增模型站 `site/`（GitHub Pages，https://lzistudio.github.io/ligrid/）：首页是一句可以直接发给 AI 助手的话，它读 `skill.md` 就能装好栗格、按需求出模型；下面是官方模型（`examples/` 里的整套收纳 + 组件库单件），点开看零件清单、下载项目文件。`npm run site` 生成画廊，推到 main 自动发布。
 - 新增 `AGENTS.md`：别的 AI 助手也读同一份 `CLAUDE.md`。
 - 首页切换示例需求时，旁边浮出 AI 助手的回复（位置码 + 栗格码）；「能做什么」一节用真实界面截图讲物料、翻盖、分盘、洞洞板和官方配色；分享一节说明怎么用表单投稿。另有 404 页和分享卡片图（`site/og.png`，模板在 `scripts/og-card.html`）。
 - 新增 Issue 表单「分享一套收纳」（`.github/ISSUE_TEMPLATE/share.yml`）：贴项目文件、选打印机，勾选 MIT 许可和「没有个人信息」才能提交。

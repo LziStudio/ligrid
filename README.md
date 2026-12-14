@@ -13,8 +13,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Zy-Tolearn/ligrid/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Zy-Tolearn/ligrid/ci.yml?branch=main&label=%E8%87%AA%E6%A3%80" alt="自检"></a>
-  <a href="https://zy-tolearn.github.io/ligrid/"><img src="https://img.shields.io/badge/%E6%A8%A1%E5%9E%8B%E7%AB%99-zy--tolearn.github.io%2Fligrid-F2884A" alt="模型站"></a>
+  <a href="https://github.com/LziStudio/ligrid/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/LziStudio/ligrid/ci.yml?branch=main&label=%E8%87%AA%E6%A3%80" alt="自检"></a>
+  <a href="https://lzistudio.github.io/ligrid/"><img src="https://img.shields.io/badge/%E6%A8%A1%E5%9E%8B%E7%AB%99-lzistudio.github.io%2Fligrid-F2884A" alt="模型站"></a>
   <img src="https://img.shields.io/badge/license-MIT-0D99FF" alt="MIT">
   <img src="https://img.shields.io/badge/node-%E2%89%A520.10-3C873A" alt="Node ≥ 20.10">
   <img src="https://img.shields.io/badge/Gridfinity-compatible-F2884A" alt="Gridfinity compatible">
@@ -23,8 +23,9 @@
 </p>
 
 <p align="center">
-  <a href="https://zy-tolearn.github.io/ligrid/"><b>模型站</b></a> ·
-  <a href="https://zy-tolearn.github.io/ligrid/ligrid-promo.mp4">看 73 秒演示</a> ·
+  <a href="https://lzistudio.github.io/ligrid/"><b>模型站</b></a> ·
+  <a href="https://lzistudio.github.io/ligrid/ligrid-promo.mp4">看 73 秒演示</a> ·
+  <a href="https://lzistudio.github.io/ligrid/ligrid-promo-en.mp4">English demo</a> ·
   <a href="#一句话开始">一句话开始</a> ·
   <a href="#快速开始">下载安装</a> ·
   <a href="docs/SPEC.md">完整规范</a> ·
@@ -46,10 +47,10 @@
 把下面这句话发给能在你电脑上跑命令的 AI 助手（Claude Code、Codex、Cursor 都行），需求换成你自己的：
 
 ```text
-读一下 https://zy-tolearn.github.io/ligrid/skill.md，然后帮我做一套 0402 阻容的收纳盒：10 种阻值、10 种容值，配翻盖。我的打印机是 A1 mini。
+读一下 https://lzistudio.github.io/ligrid/skill.md，然后帮我做一套 0402 阻容的收纳盒：10 种阻值、10 种容值，配翻盖。我的打印机是 A1 mini。
 ```
 
-它会先读 [`skill.md`](https://zy-tolearn.github.io/ligrid/skill.md) 把栗格装好，再写项目文件、跑自检、出预览图，最后回你每个零件的 `位置码 + 栗格码`：
+它会先读 [`skill.md`](https://lzistudio.github.io/ligrid/skill.md) 把栗格装好，再写项目文件、跑自检、出预览图，最后回你每个零件的 `位置码 + 栗格码`：
 
 ```
 A·A1   BX-2x1x2-5x2.H   电阻 0402
@@ -67,9 +68,9 @@ A      BP-4x4           底板 · A1 mini 一盘打完
 
 <table>
   <tr>
-    <td width="33%" align="center"><a href="https://zy-tolearn.github.io/ligrid/#kit=a1mini-smd"><img src="https://zy-tolearn.github.io/ligrid/gallery/a1mini-smd.png" alt="A1 mini 元件盒"></a></td>
-    <td width="33%" align="center"><a href="https://zy-tolearn.github.io/ligrid/#kit=skadis-wall"><img src="https://zy-tolearn.github.io/ligrid/gallery/skadis-wall.png" alt="洞洞板工作台"></a></td>
-    <td width="33%" align="center"><a href="https://zy-tolearn.github.io/ligrid/#kit=smd-drawer-a"><img src="https://zy-tolearn.github.io/ligrid/gallery/smd-drawer-a.png" alt="贴片抽屉 A"></a></td>
+    <td width="33%" align="center"><a href="https://lzistudio.github.io/ligrid/#kit=a1mini-smd"><img src="https://lzistudio.github.io/ligrid/gallery/a1mini-smd.png" alt="A1 mini 元件盒"></a></td>
+    <td width="33%" align="center"><a href="https://lzistudio.github.io/ligrid/#kit=skadis-wall"><img src="https://lzistudio.github.io/ligrid/gallery/skadis-wall.png" alt="洞洞板工作台"></a></td>
+    <td width="33%" align="center"><a href="https://lzistudio.github.io/ligrid/#kit=smd-drawer-a"><img src="https://lzistudio.github.io/ligrid/gallery/smd-drawer-a.png" alt="贴片抽屉 A"></a></td>
   </tr>
   <tr>
     <td><b>A1 mini 元件盒</b><br><sub>4×4 一盘打完 · 10 个翻盖盒 · 70 格<br><code>BP-4x4</code> · A1 mini</sub></td>
@@ -78,7 +79,7 @@ A      BP-4x4           底板 · A1 mini 一盘打完
   </tr>
 </table>
 
-在[模型站](https://zy-tolearn.github.io/ligrid/#models)点开能看立体和顶视、零件清单，下载项目文件，或者复制一句话让 AI 照着做。项目文件也在 [`examples/`](examples/) 里。
+在[模型站](https://lzistudio.github.io/ligrid/#models)点开能看立体和顶视、零件清单，下载项目文件，或者复制一句话让 AI 照着做。项目文件也在 [`examples/`](examples/) 里。
 
 ## 为什么是「栗格」
 
@@ -149,7 +150,7 @@ sudo alien -i -k ligrid-*.x86_64.rpm       # Ubuntu 上装 rpm（先 sudo apt in
 需要 [Node.js](https://nodejs.org/) 20.10 以上。
 
 ```bash
-git clone https://github.com/Zy-Tolearn/ligrid.git && cd ligrid
+git clone https://github.com/LziStudio/ligrid.git && cd ligrid
 npm install
 npm start          # 打开 http://127.0.0.1:5178/app/
 ```

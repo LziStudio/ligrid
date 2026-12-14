@@ -87,6 +87,8 @@ svg.i.fill { fill: currentColor; stroke: none; }
 .nav-links a { padding: 5px 12px; border-radius: var(--r1); color: var(--text-2); font-size: 14px; font-weight: 500; transition: background-color .15s, color .15s; }
 .nav-links a:hover { background: var(--press); color: var(--text); }
 .nav-side { display: flex; gap: 8px; align-items: center; margin-left: auto; }
+.lang { height: 36px; display: inline-flex; align-items: center; padding: 0 10px; border-radius: var(--r2); color: var(--text-2); font: 600 13px var(--font); letter-spacing: .04em; transition: background-color .15s, color .15s; }
+.lang:hover { background: var(--press); color: var(--text); }
 
 /* ── 首页 ── */
 .hero { position: relative; padding-top: clamp(48px, 8vw, 96px); overflow: hidden; }
@@ -101,6 +103,10 @@ svg.i.fill { fill: currentColor; stroke: none; }
 [data-theme="dark"] .hero-grid i { opacity: .82; }
 @keyframes bin { from { opacity: 0; transform: translateY(-10px) scale(.92); } }
 .hero-in { position: relative; max-width: 820px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+/* 英文页：英文标题比中文长，字号收一点、栏宽放一点，免得最后一个词单独掉到一行 */
+:lang(en) .hero-in { max-width: 980px; }
+:lang(en) .hero h1 { font-size: clamp(2rem, 5.4vw, 4rem); letter-spacing: -.025em; }
+:lang(en) .hero .lede { max-width: 720px; }
 .eyebrow { display: inline-flex; align-items: center; gap: 10px; padding: 5px 14px 5px 6px; border-radius: 999px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line), var(--sh-1); font-size: 14px; line-height: 20px; font-weight: 500; color: var(--text-2); }
 .chip { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--card); color: var(--card-text); }
 h1 { margin-top: 28px; font-size: clamp(2rem, 6.4vw, 4.5rem); line-height: 1.12; font-weight: 650; letter-spacing: -.015em; text-wrap: balance; }

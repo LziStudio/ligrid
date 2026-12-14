@@ -7,12 +7,12 @@
 <p align="center">
   <b>Tell your AI assistant what you need. Print the whole storage set.</b><br>
   Parametric Gridfinity storage: hinged SMD bins, a parts inventory, one-click Bambu Lab plates, IKEA SKÅDIS shelves<br>
-  <sub>Made by 栗子工作室 Lzi · <a href="https://space.bilibili.com/3747575941302789">bilibili</a></sub>
+  <sub>Made by Lzi Studio (栗子工作室) · <a href="https://space.bilibili.com/3747575941302789">bilibili</a></sub>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Zy-Tolearn/ligrid/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Zy-Tolearn/ligrid/ci.yml?branch=main&label=self-test" alt="self-test"></a>
-  <a href="https://zy-tolearn.github.io/ligrid/"><img src="https://img.shields.io/badge/model%20site-zy--tolearn.github.io%2Fligrid-F2884A" alt="Model site"></a>
+  <a href="https://github.com/LziStudio/ligrid/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/LziStudio/ligrid/ci.yml?branch=main&label=self-test" alt="self-test"></a>
+  <a href="https://lzistudio.github.io/ligrid/en/"><img src="https://img.shields.io/badge/model%20site-lzistudio.github.io%2Fligrid-F2884A" alt="Model site"></a>
   <img src="https://img.shields.io/badge/license-MIT-0D99FF" alt="MIT">
   <img src="https://img.shields.io/badge/node-%E2%89%A520.10-3C873A" alt="Node ≥ 20.10">
   <img src="https://img.shields.io/badge/Gridfinity-compatible-F2884A" alt="Gridfinity compatible">
@@ -21,8 +21,8 @@
 </p>
 
 <p align="center">
-  <a href="https://zy-tolearn.github.io/ligrid/"><b>Model site</b></a> ·
-  <a href="https://zy-tolearn.github.io/ligrid/ligrid-promo.mp4">Watch the 73-second demo</a> ·
+  <a href="https://lzistudio.github.io/ligrid/en/"><b>Model site</b></a> ·
+  <a href="https://lzistudio.github.io/ligrid/ligrid-promo-en.mp4">Watch the 73-second demo</a> ·
   <a href="#start-with-one-sentence">Start with one sentence</a> ·
   <a href="#quick-start">Install</a> ·
   <a href="docs/SPEC.md">Spec (Chinese)</a> ·
@@ -38,17 +38,17 @@
 
 > **Status**: v0.4. All geometry passes the manifold and assembly-interference checks (`npm test`). The hinged lids and SKÅDIS brackets are still being validated with real prints. Photos and caliper readings in Issues are welcome.
 >
-> The UI and the spec are in Chinese; the codes, the CLI and the file format are language-neutral.
+> The app UI and the spec are in Chinese for now. The codes, the CLI and the file format are language-neutral, and your AI assistant replies in your language.
 
 ## Start with one sentence
 
 Send this to an AI assistant that can run commands on your computer (Claude Code, Codex, Cursor and similar), with your own request in place of the example:
 
 ```text
-Read https://zy-tolearn.github.io/ligrid/skill.md, then make me a set of hinged bins for 0402 resistors and capacitors: 10 values each. My printer is an A1 mini.
+Read https://lzistudio.github.io/ligrid/skill.md, then make me a set of hinged bins for 0402 resistors and capacitors: 10 values each. My printer is an A1 mini.
 ```
 
-The assistant reads [`skill.md`](https://zy-tolearn.github.io/ligrid/skill.md), installs LiGrid, writes the project file, runs the self-test, renders a preview, and replies with a position code and a LiGrid code for every part:
+The assistant reads [`skill.md`](https://lzistudio.github.io/ligrid/skill.md), installs LiGrid, writes the project file, runs the self-test, renders a preview, and replies with a position code and a LiGrid code for every part:
 
 ```
 A·A1   BX-2x1x2-5x2.H   resistors 0402
@@ -62,9 +62,9 @@ Other things to try: a photo of your tweezers next to a coin ("make a custom bin
 
 <table>
   <tr>
-    <td width="33%" align="center"><a href="https://zy-tolearn.github.io/ligrid/#kit=a1mini-smd"><img src="https://zy-tolearn.github.io/ligrid/gallery/a1mini-smd.png" alt="A1 mini SMD set"></a></td>
-    <td width="33%" align="center"><a href="https://zy-tolearn.github.io/ligrid/#kit=skadis-wall"><img src="https://zy-tolearn.github.io/ligrid/gallery/skadis-wall.png" alt="SKÅDIS workbench"></a></td>
-    <td width="33%" align="center"><a href="https://zy-tolearn.github.io/ligrid/#kit=smd-drawer-a"><img src="https://zy-tolearn.github.io/ligrid/gallery/smd-drawer-a.png" alt="SMD drawer A"></a></td>
+    <td width="33%" align="center"><a href="https://lzistudio.github.io/ligrid/en/#kit=a1mini-smd"><img src="https://lzistudio.github.io/ligrid/gallery/a1mini-smd.png" alt="A1 mini SMD set"></a></td>
+    <td width="33%" align="center"><a href="https://lzistudio.github.io/ligrid/en/#kit=skadis-wall"><img src="https://lzistudio.github.io/ligrid/gallery/skadis-wall.png" alt="SKÅDIS workbench"></a></td>
+    <td width="33%" align="center"><a href="https://lzistudio.github.io/ligrid/en/#kit=smd-drawer-a"><img src="https://lzistudio.github.io/ligrid/gallery/smd-drawer-a.png" alt="SMD drawer A"></a></td>
   </tr>
   <tr>
     <td><b>A1 mini SMD set</b><br><sub>4×4, one plate · 10 hinged bins · 70 compartments<br><code>BP-4x4</code> · A1 mini</sub></td>
@@ -73,7 +73,7 @@ Other things to try: a photo of your tweezers next to a coin ("make a custom bin
   </tr>
 </table>
 
-On the [model site](https://zy-tolearn.github.io/ligrid/#models) you can turn each set around, see the top view and the part list, download the project file, or copy a one-line prompt for your assistant. The project files are also in [`examples/`](examples/).
+On the [model site](https://lzistudio.github.io/ligrid/en/#models) you can turn each set around, see the top view and the part list, download the project file, or copy a one-line prompt for your assistant. The project files are also in [`examples/`](examples/).
 
 ## The idea
 
@@ -127,7 +127,7 @@ The code *is* the model: paste it into the app, type it in the CLI or say it to 
 **From source** (Node.js ≥ 20.10):
 
 ```bash
-git clone https://github.com/Zy-Tolearn/ligrid.git && cd ligrid
+git clone https://github.com/LziStudio/ligrid.git && cd ligrid
 npm install
 npm start          # http://127.0.0.1:5178/app/
 ```
@@ -181,7 +181,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) (Chinese) for the layout and how to add a
 
 [Gridfinity](https://gridfinity.xyz/) by Zack Freedman (MIT), [manifold-3d](https://github.com/elalish/manifold) (Apache-2.0), [three.js](https://threejs.org/) (MIT), [Geist](https://vercel.com/font) (SIL OFL 1.1). The SKÅDIS hole and hook dimensions are based on community measurements from SKAPA, skadisgen and similar projects.
 
-The demo uses [Getting it Done](https://incompetech.com/) by Kevin MacLeod ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), edited for length and mixed with [LiGrid’s original sound effects](scripts/promo-audio/).
+The demo ([English](https://lzistudio.github.io/ligrid/ligrid-promo-en.mp4) · [Chinese](https://lzistudio.github.io/ligrid/ligrid-promo.mp4)) uses [Getting it Done](https://incompetech.com/) by Kevin MacLeod ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), edited for length and mixed with [LiGrid’s original sound effects](scripts/promo-audio/).
 
 IKEA and SKÅDIS are trademarks of Inter IKEA Systems B.V. Bambu Lab, Bambu Studio and AMS are trademarks of Bambu Lab. LiGrid is an independent open-source project and is not affiliated with either company.
 

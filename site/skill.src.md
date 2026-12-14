@@ -7,6 +7,8 @@ description: 用栗格 LiGrid 设计能直接 3D 打印的 Gridfinity 兼容收�
 
 栗格是参数化的 3D 打印收纳系统，和 Gridfinity 兼容。用户用中文说需求、发实物照片或立创订单，你负责给出能直接打印的模型，并且每个零件都报出「位置码 + 栗格码」，例如 `A·C1 BX-2x1x3-4x2`。
 
+> **Language / 语言**：这一页和仓库里的说明是中文的，但用户说英文（或别的语言）时，就用用户的语言回复，盒子的 `name`、盖面标题也用这种语言写。If the user writes in English, reply in English and write box names and lid titles in English too.
+
 这一页只讲怎么装、怎么开始，任何能读文件、能在用户电脑上跑命令的 AI 助手都可以照着做。干活的规矩在仓库的 `CLAUDE.md`（文件名沿用 Claude Code 的约定，内容对所有 AI 助手都适用），完整规范在 `docs/SPEC.md`，装好以后先读这两份再动手。
 
 ## 1 · 装好栗格（只做一次）

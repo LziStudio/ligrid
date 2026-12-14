@@ -1,6 +1,6 @@
 # 栗格演示片音效
 
-[观看 73 秒演示](https://zy-tolearn.github.io/ligrid/ligrid-promo.mp4) · [成片文件](../../site/ligrid-promo.mp4)
+[观看 73 秒演示](https://lzistudio.github.io/ligrid/ligrid-promo.mp4) · [成片文件](../../site/ligrid-promo.mp4)
 
 在仓库根目录用 Node.js 20.10 或更高版本运行以下命令。脚本只用 Node.js 内置模块。
 

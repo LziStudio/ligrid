@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         谢谢分享。一套收纳就是一个项目文件（`projects/<名字>.json`），贴进下面的框就行，不用打包 STL，也不用自己截图。
-        维护者会跑一遍 `ligrid check`、出预览图，没问题就放进[模型站](https://zy-tolearn.github.io/ligrid/#models)，有问题在这里回复你。
+        维护者会跑一遍 `ligrid check`、出预览图，没问题就放进[模型站](https://lzistudio.github.io/ligrid/#models)，有问题在这里回复你。
 
         **贴之前看一眼**：项目文件里只有零件和物料。物料的数量、型号、价格不想公开的，删掉再贴，分格标签留着就够了。
         不要贴立创订单原表（表头里有收货人、电话、地址）。
